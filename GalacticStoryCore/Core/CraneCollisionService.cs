@@ -26,15 +26,37 @@ public static class CraneCollisionService
         bool hasPayload,
         int dimension)
     {
+        return FindGroundSurface(
+            world,
+            worldX,
+            worldZ,
+            prevBottomY,
+            proposedBottomY,
+            hasPayload ? PayloadSampleHalfExtent : 0.0,
+            dimension);
+    }
+
+    /// <summary>
+    /// Finds the highest solid collision top Y swept by a descending assembly with the specified footprint half-extent.
+    /// </summary>
+    public static double? FindGroundSurface(
+        IWorldAccessor world,
+        double worldX,
+        double worldZ,
+        double prevBottomY,
+        double proposedBottomY,
+        double sampleHalfExtent,
+        int dimension)
+    {
         if (proposedBottomY >= prevBottomY) return null;
 
         IBlockAccessor ba = world.BlockAccessor;
         double? highestSurface = null;
 
-        int sampleCount = hasPayload ? 5 : 1;
+        int sampleCount = sampleHalfExtent > 0.0 ? 5 : 1;
         for (int i = 0; i < sampleCount; i++)
         {
-            (double sx, double sz) = GetSamplePoint(worldX, worldZ, i);
+            (double sx, double sz) = GetSamplePoint(worldX, worldZ, i, sampleHalfExtent);
             int bx = (int)Math.Floor(sx);
             int bz = (int)Math.Floor(sz);
 
@@ -69,15 +91,15 @@ public static class CraneCollisionService
         return highestSurface;
     }
 
-    private static (double X, double Z) GetSamplePoint(double cx, double cz, int index)
+    private static (double X, double Z) GetSamplePoint(double cx, double cz, int index, double halfExtent)
     {
         return index switch
         {
             0 => (cx, cz),
-            1 => (cx - PayloadSampleHalfExtent, cz - PayloadSampleHalfExtent),
-            2 => (cx + PayloadSampleHalfExtent, cz - PayloadSampleHalfExtent),
-            3 => (cx - PayloadSampleHalfExtent, cz + PayloadSampleHalfExtent),
-            _ => (cx + PayloadSampleHalfExtent, cz + PayloadSampleHalfExtent)
+            1 => (cx - halfExtent, cz - halfExtent),
+            2 => (cx + halfExtent, cz - halfExtent),
+            3 => (cx - halfExtent, cz + halfExtent),
+            _ => (cx + halfExtent, cz + halfExtent)
         };
     }
 }

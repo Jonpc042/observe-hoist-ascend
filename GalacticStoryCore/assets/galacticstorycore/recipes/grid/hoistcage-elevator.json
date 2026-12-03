@@ -1,0 +1,14 @@
+{
+	"ingredientPattern": "_R_,PMP,PMP",
+	"ingredients": {
+		"R": { "type": "item", "code": "game:rope", "quantity": 2 },
+		"M": { "type": "item", "code": "game:metalplate-{metal}" },
+		"P": { "type": "item", "code": "game:plank-*", "quantity": 2 }
+	},
+	"allowedVariants": {
+		"metal": ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"]
+	},
+	"width": 3,
+	"height": 3,
+	"output": { "type": "item", "code": "hoistcage-elevator", "quantity": 1 }
+}

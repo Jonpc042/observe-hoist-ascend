@@ -13,7 +13,16 @@ public sealed class CraneState
     public float CableDepth { get; set; } = CraneConfig.DefaultCableDepth;
     public CranePayloadData? Payload { get; set; }
 
+    public string? CounterweightCode { get; set; }
+    public bool HasCounterweight => !string.IsNullOrEmpty(CounterweightCode);
+
+    public long LatchedEntityId { get; set; }
+    public bool HasLatchedEntity => LatchedEntityId != 0;
+    public float LatchedEntityOriginalYaw { get; set; }
+    public float LatchedEntityPickupJibYaw { get; set; }
+
     public bool HasPayload => Payload != null;
+    public bool HasAnyPayload => HasPayload || HasLatchedEntity;
 
     public void ToTreeAttributes(ITreeAttribute tree)
     {
@@ -31,6 +40,19 @@ public sealed class CraneState
         {
             tree.RemoveAttribute("cranePayload");
         }
+
+        if (!string.IsNullOrEmpty(CounterweightCode))
+        {
+            tree.SetString("craneCounterweight", CounterweightCode);
+        }
+        else
+        {
+            tree.RemoveAttribute("craneCounterweight");
+        }
+
+        tree.SetLong("craneLatchedEntityId", LatchedEntityId);
+        tree.SetFloat("craneLatchedOrigYaw", LatchedEntityOriginalYaw);
+        tree.SetFloat("craneLatchedPickupYaw", LatchedEntityPickupJibYaw);
     }
 
     public void FromTreeAttributes(ITreeAttribute tree)
@@ -47,5 +69,12 @@ public sealed class CraneState
         {
             Payload = null;
         }
+
+        string cw = tree.GetString("craneCounterweight", string.Empty);
+        CounterweightCode = string.IsNullOrEmpty(cw) ? null : cw;
+
+        LatchedEntityId = tree.GetLong("craneLatchedEntityId", 0);
+        LatchedEntityOriginalYaw = CraneKinematics.NormalizeYaw(tree.GetFloat("craneLatchedOrigYaw", 0f));
+        LatchedEntityPickupJibYaw = CraneKinematics.NormalizeYaw(tree.GetFloat("craneLatchedPickupYaw", 0f));
     }
 }

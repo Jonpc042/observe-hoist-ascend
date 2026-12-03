@@ -19,7 +19,18 @@ public class BlockTimberCrane : Block
 
         if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityTimberCrane beCrane)
         {
-            if (byPlayer.Entity.MountedOn == null && beCrane.CanMount(byPlayer.Entity))
+            ItemSlot? activeSlot = byPlayer.InventoryManager?.ActiveHotbarSlot;
+            if (!byPlayer.Entity.Controls.Sneak && IsBoatAnchor(activeSlot))
+            {
+                return beCrane.TryAttachCounterweight(byPlayer, activeSlot!);
+            }
+
+            if (byPlayer.Entity.Controls.Sneak && !beCrane.AnyMounted() && beCrane.State.HasCounterweight)
+            {
+                return beCrane.TryRemoveCounterweight(byPlayer);
+            }
+
+            if (!byPlayer.Entity.Controls.Sneak && byPlayer.Entity.MountedOn == null && beCrane.CanMount(byPlayer.Entity))
             {
                 bool mounted = byPlayer.Entity.TryMount(beCrane);
                 if (!mounted && world.Api is ICoreClientAPI capi)
@@ -33,6 +44,12 @@ public class BlockTimberCrane : Block
         return base.OnBlockInteractStart(world, byPlayer, blockSel);
     }
 
+    public static bool IsBoatAnchor(ItemSlot? slot)
+    {
+        AssetLocation? code = slot?.Itemstack?.Collectible?.Code;
+        return code != null && code.Domain == "game" && code.PathStartsWith("anchor-");
+    }
+
     public override WorldInteraction[] GetPlacedBlockInteractionHelp(
         IWorldAccessor world,
         BlockSelection selection,
@@ -43,6 +60,17 @@ public class BlockTimberCrane : Block
             new WorldInteraction
             {
                 ActionLangCode = ModConstants.ModId + ":blockhelp-timbercrane-mount",
+                MouseButton = EnumMouseButton.Right
+            },
+            new WorldInteraction
+            {
+                ActionLangCode = ModConstants.ModId + ":blockhelp-timbercrane-attachanchor",
+                MouseButton = EnumMouseButton.Right
+            },
+            new WorldInteraction
+            {
+                ActionLangCode = ModConstants.ModId + ":blockhelp-timbercrane-removeanchor",
+                HotKeyCode = "sneak",
                 MouseButton = EnumMouseButton.Right
             }
         };

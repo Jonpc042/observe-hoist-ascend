@@ -1,0 +1,169 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oak": "game:block/wood/oak",
+		"oakdark": "game:block/wood/oak-dark",
+		"iron": "game:block/metal/anvil/iron",
+		"bronze": "game:block/metal/anvil/bismuthbronze"
+	},
+	"elements": [
+		{
+			"name": "FloorDeck",
+			"from": [ -1.0, 0.0, -1.0 ],
+			"to": [ 17.0, 2.0, 17.0 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"east": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"west": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"up": { "texture": "#oak", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 16.0 ] }
+			}
+		},
+		{
+			"name": "PostNW",
+			"from": [ -1.0, 2.0, -1.0 ],
+			"to": [ 1.0, 31.5, 1.0 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"south": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] }
+			}
+		},
+		{
+			"name": "PostNE",
+			"from": [ 15.0, 2.0, -1.0 ],
+			"to": [ 17.0, 31.5, 1.0 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"south": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] }
+			}
+		},
+		{
+			"name": "PostSW",
+			"from": [ -1.0, 2.0, 15.0 ],
+			"to": [ 1.0, 31.5, 17.0 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"south": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] }
+			}
+		},
+		{
+			"name": "PostSE",
+			"from": [ 15.0, 2.0, 15.0 ],
+			"to": [ 17.0, 31.5, 17.0 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"south": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] }
+			}
+		},
+		{
+			"name": "RailNorth",
+			"from": [ 1.0, 13.0, -0.5 ],
+			"to": [ 15.0, 14.5, 0.5 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.5 ] },
+				"south": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.5 ] },
+				"up": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.0 ] },
+				"down": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.0 ] }
+			}
+		},
+		{
+			"name": "RailEast",
+			"from": [ 15.5, 13.0, 1.0 ],
+			"to": [ 16.5, 14.5, 15.0 ],
+			"faces": {
+				"east": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.5 ] },
+				"west": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.5 ] },
+				"up": { "texture": "#iron", "uv": [ 6.0, 0.0, 7.0, 14.0 ] },
+				"down": { "texture": "#iron", "uv": [ 6.0, 0.0, 7.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "RailWest",
+			"from": [ -0.5, 13.0, 1.0 ],
+			"to": [ 0.5, 14.5, 15.0 ],
+			"faces": {
+				"east": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.5 ] },
+				"west": { "texture": "#iron", "uv": [ 0.0, 6.0, 14.0, 7.5 ] },
+				"up": { "texture": "#iron", "uv": [ 6.0, 0.0, 7.0, 14.0 ] },
+				"down": { "texture": "#iron", "uv": [ 6.0, 0.0, 7.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "TopFrameNorth",
+			"from": [ -1.0, 31.5, -1.0 ],
+			"to": [ 17.0, 33.5, 1.0 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"east": { "texture": "#iron", "uv": [ 0.0, 4.0, 2.0, 6.0 ] },
+				"south": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"west": { "texture": "#iron", "uv": [ 0.0, 4.0, 2.0, 6.0 ] },
+				"up": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"down": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "TopFrameSouth",
+			"from": [ -1.0, 31.5, 15.0 ],
+			"to": [ 17.0, 33.5, 17.0 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"east": { "texture": "#iron", "uv": [ 0.0, 4.0, 2.0, 6.0 ] },
+				"south": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"west": { "texture": "#iron", "uv": [ 0.0, 4.0, 2.0, 6.0 ] },
+				"up": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"down": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "TopCrossbarX",
+			"from": [ -1.0, 31.5, 7.0 ],
+			"to": [ 17.0, 33.5, 9.0 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"east": { "texture": "#iron", "uv": [ 0.0, 4.0, 2.0, 6.0 ] },
+				"south": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"west": { "texture": "#iron", "uv": [ 0.0, 4.0, 2.0, 6.0 ] },
+				"up": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"down": { "texture": "#iron", "uv": [ 0.0, 4.0, 16.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "TopCrossbarZ",
+			"from": [ 7.0, 31.5, 1.0 ],
+			"to": [ 9.0, 33.5, 15.0 ],
+			"faces": {
+				"east": { "texture": "#iron", "uv": [ 0.0, 4.0, 14.0, 6.0 ] },
+				"west": { "texture": "#iron", "uv": [ 0.0, 4.0, 14.0, 6.0 ] },
+				"up": { "texture": "#iron", "uv": [ 4.0, 0.0, 6.0, 14.0 ] },
+				"down": { "texture": "#iron", "uv": [ 4.0, 0.0, 6.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "TopBailRing",
+			"from": [ 6.0, 33.5, 6.0 ],
+			"to": [ 10.0, 36.0, 10.0 ],
+			"faces": {
+				"north": { "texture": "#bronze", "uv": [ 4.0, 4.0, 8.0, 6.5 ] },
+				"east": { "texture": "#bronze", "uv": [ 4.0, 4.0, 8.0, 6.5 ] },
+				"south": { "texture": "#bronze", "uv": [ 4.0, 4.0, 8.0, 6.5 ] },
+				"west": { "texture": "#bronze", "uv": [ 4.0, 4.0, 8.0, 6.5 ] },
+				"up": { "texture": "#bronze", "uv": [ 4.0, 4.0, 8.0, 8.0 ] },
+				"down": { "texture": "#bronze", "uv": [ 4.0, 4.0, 8.0, 8.0 ] }
+			}
+		}
+	]
+}

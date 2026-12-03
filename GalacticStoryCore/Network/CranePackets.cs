@@ -25,6 +25,9 @@ public sealed class CraneControlPacket
 
     [ProtoMember(7)]
     public bool ToggleLatch { get; set; }
+
+    [ProtoMember(8)]
+    public float TrolleyScrollDelta { get; set; }
 }
 
 [ProtoContract]
@@ -62,4 +65,26 @@ public sealed class CraneStatePacket
 
     [ProtoMember(11)]
     public float PayloadPickupJibYaw { get; set; }
+
+    [ProtoMember(12)]
+    public string? CounterweightCode { get; set; }
+
+    [ProtoMember(13)]
+    public long LatchedEntityId { get; set; }
+
+    [ProtoMember(14)]
+    public float LatchedEntityOriginalYaw { get; set; }
+
+    [ProtoMember(15)]
+    public float LatchedEntityPickupJibYaw { get; set; }
+}
+
+[ProtoContract]
+public sealed class HoistCageControlPacket
+{
+    [ProtoMember(1)]
+    public long EntityId { get; set; }
+
+    [ProtoMember(2)]
+    public int ClimbDir { get; set; }
 }
