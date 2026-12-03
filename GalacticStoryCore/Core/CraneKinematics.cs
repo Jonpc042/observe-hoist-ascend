@@ -95,11 +95,99 @@ public static class CraneKinematics
     }
 
     /// <summary>
+    /// Computes the world-space bottom Y of a hoist cage or diving bell suspended below the hook tip.
+    /// </summary>
+    public static double ComputeLatchedCageBottomY(double hookY)
+    {
+        return hookY - CraneConfig.HoistCageAssemblyBottomOffset;
+    }
+
+    /// <summary>
+    /// Computes the rear counter-jib cable drop distance using the inverse 2.5-block compound pulley stroke.
+    /// </summary>
+    public static float ComputeCounterweightDrop(float cableDepth)
+    {
+        float t = Math.Clamp(
+            (cableDepth - CraneConfig.MinCableDepth) / (CraneConfig.MaxCableDepth - CraneConfig.MinCableDepth),
+            0f,
+            1f);
+        return CraneConfig.CounterweightTopDrop + (1f - t) * CraneConfig.CounterweightStrokeBlocks;
+    }
+
+    /// <summary>
+    /// Advances crane cable depth from inside an occupied, counterweighted hoist cage or diving bell.
+    /// climbDir &gt; 0 ascends at 4.2 blocks/s; climbDir &lt; 0 descends at 8.0 blocks/s.
+    /// </summary>
+    public static bool StepSoloWinch(CraneState state, int climbDir, float dt)
+    {
+        if (dt <= 0f || climbDir == 0 || !state.HasCounterweight || !state.HasLatchedEntity)
+        {
+            return false;
+        }
+
+        float prevCable = state.CableDepth;
+        int depthSign = climbDir > 0 ? -1 : 1;
+        float speed = climbDir > 0
+            ? CraneConfig.SoloWinchAscendSpeedBlocksPerSec
+            : CraneConfig.SoloWinchDescendSpeedBlocksPerSec;
+        state.CableDepth = ClampCableDepth(state.CableDepth + depthSign * speed * dt);
+        return Math.Abs(state.CableDepth - prevCable) > 1e-6f;
+    }
+
+    /// <summary>
+    /// Computes a normalized XZ horizontal look direction from a 3D view vector,
+    /// falling back to the entity's yaw when looking nearly straight up or down.
+    /// </summary>
+    public static (double X, double Z) ComputeHorizontalLookDir(float viewX, float viewZ, float fallbackYaw)
+    {
+        double lenSq = (double)viewX * viewX + (double)viewZ * viewZ;
+        if (lenSq > 1e-4)
+        {
+            double len = Math.Sqrt(lenSq);
+            return (viewX / len, viewZ / len);
+        }
+
+        return (-Math.Sin(fallbackYaw), -Math.Cos(fallbackYaw));
+    }
+
+    /// <summary>
+    /// Scores a candidate safe dismount landing coordinate (lower is better),
+    /// strongly favoring solid ledges in the direction the rider is looking and dry ground unless submerged in a diving bell.
+    /// </summary>
+    public static double ScoreDismountCandidate(
+        double cageX,
+        double cageY,
+        double cageZ,
+        double candX,
+        double candY,
+        double candZ,
+        double lookX,
+        double lookZ,
+        bool isFluid,
+        bool preferDry)
+    {
+        double dx = candX - cageX;
+        double dz = candZ - cageZ;
+        double horizDist = Math.Sqrt(dx * dx + dz * dz);
+        double alignment = horizDist > 1e-6 ? (dx * lookX + dz * lookZ) / horizDist : 0.0;
+        double fluidPenalty = (preferDry && isFluid) ? 4.0 : 0.0;
+        return horizDist + Math.Abs(candY - cageY) * 0.75 - alignment * 1.8 + fluidPenalty;
+    }
+
+    /// <summary>
     /// Computes the world-space bottom Y of either the empty hook crossbar or a carried 1x1x1 container.
     /// </summary>
     public static double ComputeAssemblyBottomY(double anchorY, float cableDepth, bool hasPayload)
     {
-        return anchorY + CraneConfig.JibPivotHeight - cableDepth - CraneConfig.GetAssemblyBottomOffset(hasPayload);
+        return ComputeAssemblyBottomY(anchorY, cableDepth, CraneConfig.GetAssemblyBottomOffset(hasPayload));
+    }
+
+    /// <summary>
+    /// Computes the world-space bottom Y using an explicit suspended assembly bottom offset.
+    /// </summary>
+    public static double ComputeAssemblyBottomY(double anchorY, float cableDepth, float assemblyBottomOffset)
+    {
+        return anchorY + CraneConfig.JibPivotHeight - cableDepth - assemblyBottomOffset;
     }
 
     /// <summary>
@@ -112,13 +200,31 @@ public static class CraneKinematics
         bool hasPayload,
         double? surfaceTopY)
     {
+        return ClampCableDepthToSurface(
+            anchorY,
+            prevCableDepth,
+            proposedCableDepth,
+            CraneConfig.GetAssemblyBottomOffset(hasPayload),
+            surfaceTopY);
+    }
+
+    /// <summary>
+    /// Clamps downward cable extension against a detected solid surface top Y using an explicit assembly offset.
+    /// </summary>
+    public static float ClampCableDepthToSurface(
+        double anchorY,
+        float prevCableDepth,
+        float proposedCableDepth,
+        float assemblyBottomOffset,
+        double? surfaceTopY)
+    {
         if (proposedCableDepth <= prevCableDepth || !surfaceTopY.HasValue)
         {
             return ClampCableDepth(proposedCableDepth);
         }
 
         float maxDepth = (float)((anchorY + CraneConfig.JibPivotHeight)
-            - (surfaceTopY.Value + CraneConfig.GetAssemblyBottomOffset(hasPayload)));
+            - (surfaceTopY.Value + assemblyBottomOffset));
 
         return ClampCableDepth(Math.Min(proposedCableDepth, Math.Max(prevCableDepth, maxDepth)));
     }

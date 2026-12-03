@@ -49,6 +49,7 @@ Living knowledge base for verified engine behaviors, tooling quirks, and gotchas
 - **`EnumBlockEntityPacketId` namespace:** Defined in `Vintagestory.API.Client`, even when referenced server-side for `SendBlockEntityPacket`.
 - **Single-block vs Trunk chests:** Vanilla double chests use `BlockGenericTypedContainerTrunk` (which also implements `IMultiBlockColSelBoxes`). Single chests (`BlockGenericTypedContainer`) and crates (`BlockCrate`) store Y-rotation in `TreeAttribute` float `"meshAngle"` (radians).
 - **Barrels:** `BlockEntityBarrel` stores solid input in `Inventory[0]`, liquid in `Inventory[1]` (`game:waterportion` etc.), and sealing state in `"sealed"` / `"sealedSinceTotalHours"`—all preserved across `ToTreeAttributes` / `FromTreeAttributes`.
+- **Crates (`BlockCrate` / `BlockEntityCrate`):** Default `capi.Tesselator.TesselateBlock(payloadBlock, ...)` fails to bind crate wood textures (`curType` is unset on the block until `GenMesh` runs). Tesselate carried crates via `BlockCrate.GenMesh(capi, null, type, label, lidState, crate.Props[type].Shape, new Vec3f())`, extracting `"type"`, `"label"`, and `"lidState"` from the captured `TreeAttribute`.
 
 ---
 
@@ -64,3 +65,14 @@ Living knowledge base for verified engine behaviors, tooling quirks, and gotchas
 ## 7. Client / Server Sync
 - **Network channel registration order:** Client and server must call `RegisterMessageType<T>()` in the exact same order on `ModConstants.CraneChannelName` (`galacticstorycore:crane`).
 - **`IInputAPI.OpenedGuis`:** Typed as `IEnumerable<object>` in `1.22.7` (do not assume `.Count` without LINQ).
+
+---
+
+## 8. Entities & Underwater Breathing (`1.22.7`)
+- **`Entity.ServerPos` / `Entity.SidedPos` deprecation:** In VS `1.22.7`, both `Entity.ServerPos` and `Entity.SidedPos` are marked `[Obsolete("Use Pos instead.")]` across common/server/client entity code. Use `entity.Pos` for zero-warning compatibility.
+- **`Entity.LocalEyePos` vs `IMountableSeat.LocalEyePos`:** `Entity` defines `Vec3d LocalEyePos`, whereas `IMountableSeat` defines `Vec3f LocalEyePos`. When implementing `IMountableSeat` directly on an `Entity` subclass, use explicit interface implementation (`Vec3f IMountableSeat.LocalEyePos => ...;`).
+- **Crane-latched rideable entities (`EntityBehaviorInterpolatePosition`):** `BehaviorInterpolatePosition` skips updating positions when `mountableSupplier.Controller == localPlayer`. Omitting `interpolateposition` and updating `entity.Pos` directly inside `CraneRenderer` during `EnumRenderStage.Before` keeps the crane hook, cage/bell mesh, and rider camera pixel-locked.
+- **Pitch glue & underwater breath:** `game:glueportion-pitch-hot` can be inspected inside `IBlockMealContainer` (cooking pot/bowl), `BlockLiquidContainerBase` (bucket), or direct item stacks; replenishing rider breath inside a sealed diving bell works natively via `EntityBehaviorBreathe` (`HasAir = true; Oxygen = MaxOxygen`) with `1000` oxygen units = `1.0` second of air.
+- **`EntityBehaviorRepulseAgents` on custom entities:** Requires `public override bool IsCreature => true;` for `EntityPartitioning` spatial queries, plus calling `AfterPhysicsTick?.Invoke();` during `OnGameTick` and synced crane moves when not using standard `passivephysics` (otherwise `ownPosRepulseX/Y/Z` stays at `0,0,0`).
+- **Scroll-wheel input gating:** `IClientEventAPI.MouseWheelMove` receives `MouseWheelEventArgs` (`deltaPrecise` / `delta`, `e.SetHandled(true)`). Checking `e.SetHandled(true)` while mounted on the crane prevents hotbar slot cycling while rolling the trolley.
+- **Left-clicking custom nonliving entities:** Attack clicks invoke `Entity.OnInteract(..., EnumInteractMode.Attack)` rather than `ReceiveDamage` when there is no damage-receiving behavior/health pipeline; handle both `OnInteract` (`EnumInteractMode.Attack`) and `ReceiveDamage` for consistent Creative/Survival dismantling.
