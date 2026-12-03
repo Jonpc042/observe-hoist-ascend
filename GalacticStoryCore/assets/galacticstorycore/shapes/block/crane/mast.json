@@ -1,0 +1,82 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oak": "game:block/wood/oak",
+		"oakdark": "game:block/wood/oak-dark",
+		"bronze": "game:block/metal/anvil/bismuthbronze",
+		"iron": "game:block/metal/anvil/iron",
+		"rope": "game:block/cloth/reedrope"
+	},
+	"elements": [
+		{
+			"name": "BasePlinth",
+			"from": [ 2.0, 0.0, 2.0 ],
+			"to": [ 14.0, 3.0, 14.0 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"east": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"west": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"up": { "texture": "#oakdark", "uv": [ 2.0, 2.0, 14.0, 14.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 2.0, 2.0, 14.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "MastColumn",
+			"from": [ 5.0, 3.0, 5.0 ],
+			"to": [ 11.0, 62.0, 11.0 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 5.0, 0.0, 11.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 5.0, 0.0, 11.0, 16.0 ] },
+				"south": { "texture": "#oak", "uv": [ 5.0, 0.0, 11.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 5.0, 0.0, 11.0, 16.0 ] },
+				"up": { "texture": "#oakdark", "uv": [ 5.0, 5.0, 11.0, 11.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 5.0, 5.0, 11.0, 11.0 ] }
+			}
+		},
+		{
+			"name": "WinchDrum",
+			"from": [ 3.5, 14.0, 1.5 ],
+			"to": [ 12.5, 20.0, 5.0 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 3.0, 5.0, 12.0, 11.0 ] },
+				"east": { "texture": "#bronze", "uv": [ 4.0, 4.0, 10.0, 10.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 3.0, 5.0, 12.0, 11.0 ] },
+				"west": { "texture": "#bronze", "uv": [ 4.0, 4.0, 10.0, 10.0 ] },
+				"up": { "texture": "#rope", "uv": [ 2.0, 4.0, 11.0, 8.0 ] },
+				"down": { "texture": "#rope", "uv": [ 2.0, 4.0, 11.0, 8.0 ] }
+			}
+		},
+		{
+			"name": "WinchCrank",
+			"from": [ 12.5, 16.0, 2.5 ],
+			"to": [ 15.0, 22.0, 4.0 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 4.0, 4.0, 7.0, 10.0 ] },
+				"east": { "texture": "#iron", "uv": [ 4.0, 4.0, 6.0, 10.0 ] },
+				"south": { "texture": "#iron", "uv": [ 4.0, 4.0, 7.0, 10.0 ] },
+				"west": { "texture": "#iron", "uv": [ 4.0, 4.0, 6.0, 10.0 ] },
+				"up": { "texture": "#iron", "uv": [ 4.0, 4.0, 7.0, 6.0 ] },
+				"down": { "texture": "#iron", "uv": [ 4.0, 4.0, 7.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "PivotCollar",
+			"from": [ 4.5, 55.0, 4.5 ],
+			"to": [ 11.5, 59.0, 11.5 ],
+			"faces": {
+				"north": { "texture": "#bronze", "uv": [ 3.0, 6.0, 10.0, 10.0 ] },
+				"east": { "texture": "#bronze", "uv": [ 3.0, 6.0, 10.0, 10.0 ] },
+				"south": { "texture": "#bronze", "uv": [ 3.0, 6.0, 10.0, 10.0 ] },
+				"west": { "texture": "#bronze", "uv": [ 3.0, 6.0, 10.0, 10.0 ] },
+				"up": { "texture": "#bronze", "uv": [ 3.0, 3.0, 10.0, 10.0 ] },
+				"down": { "texture": "#bronze", "uv": [ 3.0, 3.0, 10.0, 10.0 ] }
+			}
+		}
+	]
+}

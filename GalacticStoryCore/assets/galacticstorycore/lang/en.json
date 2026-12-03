@@ -1,0 +1,17 @@
+{
+	"mod-title": "Galactic Story: Terrestrial Engineering",
+	"block-timbercrane-*": "Pivoting Timber Derrick Crane",
+	"blockdesc-timbercrane-*": "A 4-block timber derrick crane capable of hoisting, swinging, and setting down filled single-block chests, crates, storage vessels, and barrels up to 32 blocks deep.",
+	"blockhelp-timbercrane-mount": "Operate Crane Winch",
+	"crane-info-controls": "Controls: A/D Swing | W/S Trolley | LMB/RMB Lower/Raise | Space Latch/Release | Shift Exit",
+	"crane-info-carrying": "Carrying: {0}",
+	"crane-error-occupied": "Someone is already operating this crane.",
+	"crane-error-notarget": "No container beneath the crane hook.",
+	"crane-error-unsupported": "This crane can only lift single-block chests, crates, vessels, or barrels.",
+	"crane-error-multiblock": "Trunks and multiblock structures are too wide for a Tier 1 derrick.",
+	"crane-error-claim": "You do not have permission to move containers in this claimed area.",
+	"crane-error-obstructed": "Cannot release container: target space is blocked.",
+	"crane-error-nosupport": "Cannot unhook container: solid ground is required underneath.",
+	"crane-error-invalidpayload": "Suspended container data could not be restored.",
+	"crane-error-loaded-break": "Release the suspended container before dismantling the crane."
+}

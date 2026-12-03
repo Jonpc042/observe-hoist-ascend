@@ -1,0 +1,30 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oak": "game:block/wood/oak",
+		"oakdark": "game:block/wood/oak-dark",
+		"bronze": "game:block/metal/anvil/bismuthbronze",
+		"iron": "game:block/metal/anvil/iron",
+		"rope": "game:block/cloth/reedrope"
+	},
+	"elements": [
+		{
+			"name": "CableSegment",
+			"from": [ 7.25, 0.0, 7.25 ],
+			"to": [ 8.75, 16.0, 8.75 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 0.0, 8.0, 16.0 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 0.0, 8.0, 16.0 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 0.0, 8.0, 16.0 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 0.0, 8.0, 16.0 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 6.0, 8.0, 8.0 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 6.0, 8.0, 8.0 ] }
+			}
+		}
+	]
+}

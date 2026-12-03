@@ -1,0 +1,59 @@
+{
+	"code": "timbercrane",
+	"class": "GalacticStoryCore.TimberCrane",
+	"entityClass": "GalacticStoryCore.TimberCrane",
+	"variantgroups": [
+		{ "code": "horizontalorientation", "loadFromProperties": "abstract/horizontalorientation" }
+	],
+	"behaviors": [
+		{ "name": "HorizontalOrientable" },
+		{
+			"name": "Multiblock",
+			"properties": {
+				"sizex": 1,
+				"sizey": 4,
+				"sizez": 1,
+				"type": "monolithic",
+				"cposition": { "x": 0, "y": 0, "z": 0 }
+			}
+		}
+	],
+	"shapeByType": {
+		"*-north": { "base": "block/crane/mast", "rotateY": 0 },
+		"*-east": { "base": "block/crane/mast", "rotateY": 270 },
+		"*-south": { "base": "block/crane/mast", "rotateY": 180 },
+		"*-west": { "base": "block/crane/mast", "rotateY": 90 }
+	},
+	"drawtype": "json",
+	"textures": {
+		"oak": { "base": "game:block/wood/oak" },
+		"oakdark": { "base": "game:block/wood/oak-dark" },
+		"bronze": { "base": "game:block/metal/anvil/bismuthbronze" },
+		"iron": { "base": "game:block/metal/anvil/iron" },
+		"rope": { "base": "game:block/cloth/reedrope" }
+	},
+	"creativeinventory": {
+		"general": ["*-north"],
+		"mechanics": ["*-north"]
+	},
+	"blockmaterial": "Wood",
+	"resistance": 3.5,
+	"lightAbsorption": 0,
+	"sidesolid": { "all": false },
+	"sideopaque": { "all": false },
+	"sideao": { "all": false },
+	"emitsideao": { "all": false },
+	"collisionbox": { "x1": 0.125, "y1": 0, "z1": 0.125, "x2": 0.875, "y2": 1, "z2": 0.875 },
+	"selectionbox": { "x1": 0.125, "y1": 0, "z1": 0.125, "x2": 0.875, "y2": 1, "z2": 0.875 },
+	"sounds": {
+		"place": "game:block/planks",
+		"break": "game:block/planks",
+		"hit": "game:block/planks"
+	},
+	"guiTransform": {
+		"translation": { "x": 0, "y": -6, "z": 0 },
+		"rotation": { "x": -22, "y": -45, "z": 0 },
+		"origin": { "x": 0.5, "y": 1.8, "z": 0.5 },
+		"scale": 0.42
+	}
+}

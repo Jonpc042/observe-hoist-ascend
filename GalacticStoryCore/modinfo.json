@@ -1,0 +1,14 @@
+{
+    "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+    "type": "Code",
+    "modid": "galacticstorycore",
+    "name": "Galactic Story: Terrestrial Engineering",
+    "authors": [
+        "jonpc"
+    ],
+    "description": "Lite Jonaspunk physical engineering and heavy rigging for Vintage Story.",
+    "version": "0.1.0-dev",
+    "dependencies": {
+        "game": "1.22.7"
+    }
+}
