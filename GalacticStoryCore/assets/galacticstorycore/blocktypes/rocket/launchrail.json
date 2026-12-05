@@ -1,0 +1,48 @@
+{
+	"code": "launchrail",
+	"class": "GalacticStoryCore.LaunchRail",
+	"entityClass": "GalacticStoryCore.LaunchRail",
+	"shape": { "base": "block/rocket/launchrail-base" },
+	"shapeInventory": { "base": "block/rocket/launchrail-base" },
+	"textures": {
+		"brass": { "base": "game:block/metal/sheet-plain/brass3" }
+	},
+	"blockmaterial": "Wood",
+	"drawtype": "json",
+	"resistance": 0.4,
+	"lightAbsorption": 0,
+	"maxStackSize": 4,
+	"sidesolid": { "all": false },
+	"sideopaque": { "all": false },
+	"rainPermeable": true,
+	"creativeinventory": {
+		"general": ["*"],
+		"mechanics": ["*"]
+	},
+	"selectionbox": { "x1": 0.125, "y1": 0.0, "z1": 0.125, "x2": 0.875, "y2": 1.15, "z2": 0.875 },
+	"collisionbox": { "x1": 0.2, "y1": 0.0, "z1": 0.2, "x2": 0.8, "y2": 0.65, "z2": 0.8 },
+	"sounds": {
+		"place": "block/planks",
+		"break": "block/planks",
+		"hit": "block/planks",
+		"walk": "walk/wood"
+	},
+	"guiTransform": {
+		"translation": { "x": 1, "y": -2, "z": 0 },
+		"rotation": { "x": -22, "y": -38, "z": 28 },
+		"origin": { "x": 0.5, "y": 0.65, "z": 0.5 },
+		"scale": 1.1
+	},
+	"groundTransform": {
+		"translation": { "x": 0, "y": 0, "z": 0 },
+		"rotation": { "x": 0, "y": 0, "z": 0 },
+		"origin": { "x": 0.5, "y": 0, "z": 0.5 },
+		"scale": 1.6
+	},
+	"tpHandTransform": {
+		"translation": { "x": -0.65, "y": -0.3, "z": -0.5 },
+		"rotation": { "x": -18, "y": -25, "z": 12 },
+		"origin": { "x": 0.5, "y": 0.6, "z": 0.5 },
+		"scale": 0.55
+	}
+}

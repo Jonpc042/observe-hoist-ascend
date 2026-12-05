@@ -21,16 +21,27 @@ public class GalacticStoryCoreModSystem : ModSystem
 {
     public CraneNetworkSystem CraneNetwork { get; } = new();
     private CraneInputHandler? clientInputHandler;
+    private LaunchRailInputHandler? launchRailInputHandler;
     private HudElementDivingBell? divingBellHud;
+    private SpyglassZoomController? spyglassZoom;
+    private HudElementSpyglassInfo? spyglassInfoHud;
 
     public override void Start(ICoreAPI api)
     {
         api.RegisterBlockClass("GalacticStoryCore.TimberCrane", typeof(BlockTimberCrane));
         api.RegisterBlockEntityClass("GalacticStoryCore.TimberCrane", typeof(BlockEntityTimberCrane));
+        api.RegisterBlockBehaviorClass(ModConstants.LensGrindingBehaviorClass, typeof(BlockBehaviorLensGrinding));
+        api.RegisterBlockClass(ModConstants.LensGrindingWheelBlockClass, typeof(BlockLensGrindingWheel));
+        api.RegisterBlockClass(ModConstants.LaunchRailBlockClass, typeof(BlockLaunchRail));
+        api.RegisterBlockEntityClass(ModConstants.LaunchRailBlockEntityClass, typeof(BlockEntityLaunchRail));
         api.RegisterEntity(ModConstants.HoistCageEntityClass, typeof(EntityHoistCage));
+        api.RegisterEntity(ModConstants.BlackPowderRocketEntityClass, typeof(EntityBlackPowderRocket));
         api.RegisterItemClass(ModConstants.HoistCageItemClass, typeof(ItemHoistCage));
+        api.RegisterItemClass(ModConstants.BrassSpyglassItemClass, typeof(ItemBrassSpyglass));
+        api.RegisterItemClass(ModConstants.BlackPowderRocketItemClass, typeof(ItemBlackPowderRocket));
         api.RegisterMountable(ModConstants.CraneMountableClass, BlockEntityTimberCrane.GetMountable);
         api.RegisterMountable(ModConstants.HoistCageMountableClass, EntityHoistCage.GetMountable);
+        api.RegisterMountable(ModConstants.LaunchRailMountableClass, BlockEntityLaunchRail.GetMountable);
 
         CraneNetwork.InitializeCommon(api);
 
@@ -44,7 +55,11 @@ public class GalacticStoryCoreModSystem : ModSystem
     {
         clientInputHandler = new CraneInputHandler(capi, CraneNetwork);
         clientInputHandler.Register();
+        launchRailInputHandler = new LaunchRailInputHandler(capi, CraneNetwork);
+        launchRailInputHandler.Register();
         divingBellHud = new HudElementDivingBell(capi);
+        spyglassZoom = new SpyglassZoomController(capi);
+        spyglassInfoHud = new HudElementSpyglassInfo(capi);
     }
 
     public override void StartServerSide(ICoreServerAPI sapi)
@@ -92,8 +107,14 @@ public class GalacticStoryCoreModSystem : ModSystem
     {
         clientInputHandler?.Dispose();
         clientInputHandler = null;
+        launchRailInputHandler?.Dispose();
+        launchRailInputHandler = null;
         divingBellHud?.Dispose();
         divingBellHud = null;
+        spyglassZoom?.Dispose();
+        spyglassZoom = null;
+        spyglassInfoHud?.Dispose();
+        spyglassInfoHud = null;
         base.Dispose();
     }
 }

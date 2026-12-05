@@ -1,0 +1,12 @@
+{
+	"ingredientPattern": "_L_,SBS,F_F",
+	"ingredients": {
+		"L": { "type": "block", "code": "game:linen-normal-down" },
+		"S": { "type": "item", "code": "game:stick" },
+		"B": { "type": "item", "code": "game:blastingpowder" },
+		"F": { "type": "item", "code": "game:feather" }
+	},
+	"width": 3,
+	"height": 3,
+	"output": { "type": "item", "code": "rocket-blackpowder", "quantity": 2 }
+}

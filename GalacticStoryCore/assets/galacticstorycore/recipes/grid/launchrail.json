@@ -1,0 +1,11 @@
+{
+	"ingredientPattern": "P_P,SRS,_S_",
+	"ingredients": {
+		"P": { "type": "item", "code": "game:plank-*" },
+		"S": { "type": "item", "code": "game:stick" },
+		"R": { "type": "item", "code": "game:rope" }
+	},
+	"width": 3,
+	"height": 3,
+	"output": { "type": "block", "code": "launchrail", "quantity": 1 }
+}

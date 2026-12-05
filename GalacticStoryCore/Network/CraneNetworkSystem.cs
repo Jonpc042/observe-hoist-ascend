@@ -31,6 +31,7 @@ public sealed class CraneNetworkSystem
                 .RegisterMessageType<CraneControlPacket>()
                 .RegisterMessageType<CraneStatePacket>()
                 .RegisterMessageType<HoistCageControlPacket>()
+                .RegisterMessageType<LaunchRailAimPacket>()
                 .SetMessageHandler<CraneStatePacket>(OnClientReceivedState);
         }
         else if (api is ICoreServerAPI serverApi)
@@ -40,8 +41,10 @@ public sealed class CraneNetworkSystem
                 .RegisterMessageType<CraneControlPacket>()
                 .RegisterMessageType<CraneStatePacket>()
                 .RegisterMessageType<HoistCageControlPacket>()
+                .RegisterMessageType<LaunchRailAimPacket>()
                 .SetMessageHandler<CraneControlPacket>(OnServerReceivedControl)
-                .SetMessageHandler<HoistCageControlPacket>(OnServerReceivedHoistControl);
+                .SetMessageHandler<HoistCageControlPacket>(OnServerReceivedHoistControl)
+                .SetMessageHandler<LaunchRailAimPacket>(OnServerReceivedLaunchRailAim);
         }
     }
 
@@ -51,6 +54,11 @@ public sealed class CraneNetworkSystem
     }
 
     public void SendHoistControlToServer(HoistCageControlPacket packet)
+    {
+        clientChannel?.SendPacket(packet);
+    }
+
+    public void SendLaunchRailAimToServer(LaunchRailAimPacket packet)
     {
         clientChannel?.SendPacket(packet);
     }
@@ -146,6 +154,32 @@ public sealed class CraneNetworkSystem
         }
 
         cage.SoloClimbDir = (sbyte)climbDir;
+    }
+
+    private void OnServerReceivedLaunchRailAim(IServerPlayer fromPlayer, LaunchRailAimPacket packet)
+    {
+        if (sapi == null || fromPlayer.Entity == null) return;
+
+        int dim = fromPlayer.Entity.Pos.Dimension;
+        var pos = new BlockPos(packet.PosX, packet.PosY, packet.PosZ, dim);
+        if (sapi.World.BlockAccessor.GetBlockEntity(pos) is not BlockEntityLaunchRail rail)
+        {
+            return;
+        }
+
+        if (rail.IsFuseLit) return;
+
+        bool isMounted = fromPlayer.Entity.MountedOn is BlockEntityLaunchRail mounted && mounted == rail;
+        if (!isMounted)
+        {
+            // Allow the final LockFinal packet arriving just as the client finishes Shift-dismounting.
+            if (!packet.LockFinal || fromPlayer.Entity.Pos.SquareDistanceTo(pos.X + 0.5, pos.InternalY + 0.5, pos.Z + 0.5) > 36.0)
+            {
+                return;
+            }
+        }
+
+        rail.ApplyAimFromOperator(packet.YawDegrees, packet.PitchDegrees, packet.LockFinal);
     }
 
     private void OnClientReceivedState(CraneStatePacket packet)

@@ -49,5 +49,30 @@
 	"divingbell-error-unsealed": "Water is flooding the unsealed diving bell — apply hot pitch glue first!",
 	"divingbell-warn-30": "Diving bell air reserve at 30% — bubbling increases!",
 	"divingbell-warn-10": "Diving bell air critical (10%) — haul up soon!",
-	"divingbell-warn-0": "Diving bell air reserve depleted!"
+	"divingbell-warn-0": "Diving bell air reserve depleted!",
+
+	"item-quartzlens": "Ground Quartz Lens",
+	"itemdesc-quartzlens": "A hand-shaped quartz lens ground with sand against a powered grinding wheel.",
+	"item-brassspyglass": "Brass Spyglass",
+	"itemdesc-brassspyglass": "A pocket brass drawtube fitted with two ground quartz lenses for 4.5x distance scouting.",
+	"spyglass-heldinfo": "Magnification: {0:0.0}x optical zoom",
+	"heldhelp-spyglass-zoom": "Peer Through Spyglass (Hold)",
+	"blockhelp-grindingwheel-lens": "Grind Quartz Lens (Sand in Offhand)",
+	"lensgrind-error-unpowered": "The grinding wheel must be spinning under mechanical power to shape a lens.",
+
+	"block-launchrail": "Portable Timber Launch Rail",
+	"blockdesc-launchrail": "A lightweight aimable timber chute for launching early black-powder rockets. Easily broken by hand and packed along.",
+	"item-rocket-blackpowder": "Black-Powder Rocket",
+	"itemdesc-rocket-blackpowder": "A crude linen-and-blasting-powder test rocket. Flies fast along an inaccurate ballistic arc and bursts lightly on impact.",
+	"rocket-blackpowder-heldinfo": "Load onto a Portable Timber Launch Rail and light the fuse with a Torch or Firestarter.",
+	"launchrail-info-aim": "Aim: {0:0.0}° Pitch | {1:0.0}° Yaw",
+	"launchrail-status-empty": "Rail Empty — Right-Click with a Black-Powder Rocket to load",
+	"launchrail-status-loaded": "Rocket Loaded — Light fuse with a Torch or Firestarter (clear rear exhaust!)",
+	"launchrail-status-lit": "FUSE LIT! Launch in {0:0.0}s — Stand clear of rear exhaust!",
+	"launchrail-info-controls": "Controls: Place/Aim Lever -> Aim w/ Mouse (±45°) | Shift Lock & Exit | Empty Hand RMB Unload",
+	"blockhelp-launchrail-aim": "Aim Rail with Mouse",
+	"blockhelp-launchrail-lever": "Grip Aiming Lever (Mount / Aim ±45°)",
+	"blockhelp-launchrail-unload": "Retrieve Rocket",
+	"blockhelp-launchrail-load": "Load Black-Powder Rocket",
+	"blockhelp-launchrail-ignite": "Light Rocket Fuse (1s w/ Torch)"
 }

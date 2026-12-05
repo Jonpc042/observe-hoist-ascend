@@ -1,0 +1,93 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"brass": "game:block/metal/sheet-plain/brass3",
+		"oak": "game:block/wood/debarked/oak",
+		"quartz": "game:block/glass/quartz"
+	},
+	"elements": [
+		{
+			"name": "GripTube",
+			"from": [ 6.6, 0.6, 2.0 ],
+			"to": [ 9.4, 3.4, 7.0 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 4.0, 4.0, 10.0, 10.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 4.0, 12.0, 10.0 ] },
+				"south": { "texture": "#oak", "uv": [ 4.0, 4.0, 10.0, 10.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 4.0, 12.0, 10.0 ] },
+				"up": { "texture": "#oak", "uv": [ 4.0, 2.0, 10.0, 12.0 ] },
+				"down": { "texture": "#oak", "uv": [ 4.0, 2.0, 10.0, 12.0 ] }
+			}
+		},
+		{
+			"name": "EyepieceRim",
+			"from": [ 6.8, 0.8, 0.8 ],
+			"to": [ 9.2, 3.2, 2.0 ],
+			"faces": {
+				"north": { "texture": "#brass", "uv": [ 4.0, 4.0, 12.0, 12.0 ] },
+				"east": { "texture": "#brass", "uv": [ 4.0, 4.0, 8.0, 12.0 ] },
+				"south": { "texture": "#brass", "uv": [ 4.0, 4.0, 12.0, 12.0 ] },
+				"west": { "texture": "#brass", "uv": [ 4.0, 4.0, 8.0, 12.0 ] },
+				"up": { "texture": "#brass", "uv": [ 4.0, 4.0, 12.0, 8.0 ] },
+				"down": { "texture": "#brass", "uv": [ 4.0, 4.0, 12.0, 8.0 ] }
+			}
+		},
+		{
+			"name": "EyepieceLens",
+			"from": [ 7.1, 1.1, 0.7 ],
+			"to": [ 8.9, 2.9, 1.0 ],
+			"faces": {
+				"north": { "texture": "#quartz", "uv": [ 5.0, 5.0, 11.0, 11.0 ] },
+				"east": { "texture": "#quartz", "uv": [ 5.0, 5.0, 6.0, 11.0 ] },
+				"south": { "texture": "#quartz", "uv": [ 5.0, 5.0, 11.0, 11.0 ] },
+				"west": { "texture": "#quartz", "uv": [ 5.0, 5.0, 6.0, 11.0 ] },
+				"up": { "texture": "#quartz", "uv": [ 5.0, 5.0, 11.0, 6.0 ] },
+				"down": { "texture": "#quartz", "uv": [ 5.0, 5.0, 11.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "MidTube",
+			"from": [ 6.8, 0.8, 7.0 ],
+			"to": [ 9.2, 3.2, 11.5 ],
+			"faces": {
+				"north": { "texture": "#brass", "uv": [ 4.0, 4.0, 12.0, 12.0 ] },
+				"east": { "texture": "#brass", "uv": [ 2.0, 4.0, 12.0, 10.0 ] },
+				"south": { "texture": "#brass", "uv": [ 4.0, 4.0, 12.0, 12.0 ] },
+				"west": { "texture": "#brass", "uv": [ 2.0, 4.0, 12.0, 10.0 ] },
+				"up": { "texture": "#brass", "uv": [ 4.0, 2.0, 10.0, 12.0 ] },
+				"down": { "texture": "#brass", "uv": [ 4.0, 2.0, 10.0, 12.0 ] }
+			}
+		},
+		{
+			"name": "ObjectiveBell",
+			"from": [ 6.4, 0.4, 11.5 ],
+			"to": [ 9.6, 3.6, 15.2 ],
+			"faces": {
+				"north": { "texture": "#brass", "uv": [ 3.0, 3.0, 13.0, 13.0 ] },
+				"east": { "texture": "#brass", "uv": [ 3.0, 3.0, 13.0, 13.0 ] },
+				"south": { "texture": "#brass", "uv": [ 3.0, 3.0, 13.0, 13.0 ] },
+				"west": { "texture": "#brass", "uv": [ 3.0, 3.0, 13.0, 13.0 ] },
+				"up": { "texture": "#brass", "uv": [ 3.0, 3.0, 13.0, 13.0 ] },
+				"down": { "texture": "#brass", "uv": [ 3.0, 3.0, 13.0, 13.0 ] }
+			}
+		},
+		{
+			"name": "ObjectiveLens",
+			"from": [ 6.8, 0.8, 15.0 ],
+			"to": [ 9.2, 3.2, 15.35 ],
+			"faces": {
+				"north": { "texture": "#quartz", "uv": [ 4.0, 4.0, 12.0, 12.0 ] },
+				"east": { "texture": "#quartz", "uv": [ 4.0, 4.0, 5.0, 12.0 ] },
+				"south": { "texture": "#quartz", "uv": [ 4.0, 4.0, 12.0, 12.0 ] },
+				"west": { "texture": "#quartz", "uv": [ 4.0, 4.0, 5.0, 12.0 ] },
+				"up": { "texture": "#quartz", "uv": [ 4.0, 4.0, 12.0, 5.0 ] },
+				"down": { "texture": "#quartz", "uv": [ 4.0, 4.0, 12.0, 5.0 ] }
+			}
+		}
+	]
+}

@@ -6,7 +6,8 @@
 - Always update `GalacticStoryCore/assets/galacticstorycore/lang/en.json` whenever adding new blocks, entities, items, or handbook entries.
 
 ## 2. Shape & Asset Conventions
-- Before authoring a new block/entity/shape JSON, inspect working examples in `refs/vssurvivalmod` or `$(VINTAGE_STORY)\assets\survival\` to match Vintage Story's exact schema, coordinate origins, rotation pivots, and texture dictionary conventions.
+- Before authoring a new block/entity/item/shape JSON, inspect working `1.22.7` examples in `$(VINTAGE_STORY)\assets\survival\` (and C# behavior classes in `refs/vssurvivalmod`) to match Vintage Story's exact schema, coordinate origins, rotation pivots, and texture dictionary conventions.
+- For reusable gameplay asset archetypes, follow `.agents/skills/vs-conventions/SKILL.md` and the matching sheet in `docs/conventions/`.
 - Keep JSON strictly valid (no trailing commas or non-standard syntax that breaks `Newtonsoft.Json` / `CakeBuild` `ValidateJsonTask`).
 
 ## 3. Zero-Warning Log Verification

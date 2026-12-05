@@ -260,6 +260,7 @@ public static class CraneSmokeTestSuite
             $"Restored crate slot 0 expected 8x game:plank-oak, got {restoredCrate.Inventory[0].StackSize}");
 
         RunMilestone2Assertions(sapi, crane, baseX, baseY, baseZ, stoneBlock);
+        Milestone3aSmokeTests.Run(sapi, baseX, baseY, baseZ, stoneBlock);
     }
 
     private static void RunMilestone2Assertions(

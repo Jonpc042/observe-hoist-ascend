@@ -1,6 +1,6 @@
 # Galactic Story Core — Milestone 1 Architecture
 
-> **Active Spec:** [milestone-1.md](./milestone-1.md)
+> **Status:** Historical Architecture Snapshot (Milestone 1 / `v0.1.0-m1`). Core crane coordinate and lossless container invariants still apply; crane controls and M2/M3+ modules have evolved. See [roadmap.md](./roadmap.md) for current scope.
 > **Target Platform:** Vintage Story `1.22.7` (`net10.0`)
 
 ## 1. Module Seams & Ownership
