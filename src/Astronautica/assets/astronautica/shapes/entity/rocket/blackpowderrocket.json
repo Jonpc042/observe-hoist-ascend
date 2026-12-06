@@ -1,0 +1,120 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"linen": "game:block/cloth/linen/plain",
+		"copper": "game:block/metal/sheet-plain/copper1",
+		"brass": "game:block/metal/sheet-plain/brass3",
+		"oak": "game:block/wood/planks/oak1"
+	},
+	"elements": [
+		{
+			"name": "MotorBody",
+			"from": [ 6.7, 2.0, 6.7 ],
+			"to": [ 9.3, 12.0, 9.3 ],
+			"faces": {
+				"north": { "texture": "#linen", "uv": [ 2.0, 0.0, 6.0, 14.0 ] },
+				"east": { "texture": "#linen", "uv": [ 2.0, 0.0, 6.0, 14.0 ] },
+				"south": { "texture": "#linen", "uv": [ 2.0, 0.0, 6.0, 14.0 ] },
+				"west": { "texture": "#linen", "uv": [ 2.0, 0.0, 6.0, 14.0 ] },
+				"up": { "texture": "#linen", "uv": [ 2.0, 2.0, 6.0, 6.0 ] },
+				"down": { "texture": "#linen", "uv": [ 2.0, 2.0, 6.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "CopperNozzleBand",
+			"from": [ 6.5, 1.5, 6.5 ],
+			"to": [ 9.5, 3.0, 9.5 ],
+			"faces": {
+				"north": { "texture": "#copper", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"east": { "texture": "#copper", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"south": { "texture": "#copper", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"west": { "texture": "#copper", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"up": { "texture": "#copper", "uv": [ 3.0, 3.0, 9.0, 9.0 ] },
+				"down": { "texture": "#copper", "uv": [ 3.0, 3.0, 9.0, 9.0 ] }
+			}
+		},
+		{
+			"name": "BrassCollarBand",
+			"from": [ 6.55, 10.6, 6.55 ],
+			"to": [ 9.45, 12.1, 9.45 ],
+			"faces": {
+				"north": { "texture": "#brass", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"east": { "texture": "#brass", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"south": { "texture": "#brass", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"west": { "texture": "#brass", "uv": [ 3.0, 3.0, 9.0, 6.0 ] },
+				"up": { "texture": "#brass", "uv": [ 3.0, 3.0, 9.0, 9.0 ] },
+				"down": { "texture": "#brass", "uv": [ 3.0, 3.0, 9.0, 9.0 ] }
+			}
+		},
+		{
+			"name": "NoseConeBase",
+			"from": [ 6.8, 12.1, 6.8 ],
+			"to": [ 9.2, 14.2, 9.2 ],
+			"faces": {
+				"north": { "texture": "#copper", "uv": [ 4.0, 4.0, 10.0, 8.0 ] },
+				"east": { "texture": "#copper", "uv": [ 4.0, 4.0, 10.0, 8.0 ] },
+				"south": { "texture": "#copper", "uv": [ 4.0, 4.0, 10.0, 8.0 ] },
+				"west": { "texture": "#copper", "uv": [ 4.0, 4.0, 10.0, 8.0 ] },
+				"up": { "texture": "#copper", "uv": [ 4.0, 4.0, 10.0, 10.0 ] },
+				"down": { "texture": "#copper", "uv": [ 4.0, 4.0, 10.0, 10.0 ] }
+			}
+		},
+		{
+			"name": "NoseConeTip",
+			"from": [ 7.3, 14.2, 7.3 ],
+			"to": [ 8.7, 15.8, 8.7 ],
+			"faces": {
+				"north": { "texture": "#brass", "uv": [ 5.0, 5.0, 9.0, 9.0 ] },
+				"east": { "texture": "#brass", "uv": [ 5.0, 5.0, 9.0, 9.0 ] },
+				"south": { "texture": "#brass", "uv": [ 5.0, 5.0, 9.0, 9.0 ] },
+				"west": { "texture": "#brass", "uv": [ 5.0, 5.0, 9.0, 9.0 ] },
+				"up": { "texture": "#brass", "uv": [ 5.0, 5.0, 9.0, 9.0 ] },
+				"down": { "texture": "#brass", "uv": [ 5.0, 5.0, 9.0, 9.0 ] }
+			}
+		},
+		{
+			"name": "FinNS",
+			"from": [ 7.65, 1.8, 5.4 ],
+			"to": [ 8.35, 5.2, 10.6 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 2.0, 2.0, 4.0, 10.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 2.0, 10.0, 10.0 ] },
+				"south": { "texture": "#oak", "uv": [ 2.0, 2.0, 4.0, 10.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 2.0, 10.0, 10.0 ] },
+				"up": { "texture": "#oak", "uv": [ 2.0, 2.0, 4.0, 10.0 ] },
+				"down": { "texture": "#oak", "uv": [ 2.0, 2.0, 4.0, 10.0 ] }
+			}
+		},
+		{
+			"name": "FinEW",
+			"from": [ 5.4, 1.8, 7.65 ],
+			"to": [ 10.6, 5.2, 8.35 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 2.0, 2.0, 10.0, 10.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 2.0, 4.0, 10.0 ] },
+				"south": { "texture": "#oak", "uv": [ 2.0, 2.0, 10.0, 10.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 2.0, 4.0, 10.0 ] },
+				"up": { "texture": "#oak", "uv": [ 2.0, 2.0, 10.0, 4.0 ] },
+				"down": { "texture": "#oak", "uv": [ 2.0, 2.0, 10.0, 4.0 ] }
+			}
+		},
+		{
+			"name": "FuseTail",
+			"from": [ 7.75, 0.2, 7.75 ],
+			"to": [ 8.25, 1.6, 8.25 ],
+			"faces": {
+				"north": { "texture": "#linen", "uv": [ 1.0, 1.0, 2.0, 4.0 ] },
+				"east": { "texture": "#linen", "uv": [ 1.0, 1.0, 2.0, 4.0 ] },
+				"south": { "texture": "#linen", "uv": [ 1.0, 1.0, 2.0, 4.0 ] },
+				"west": { "texture": "#linen", "uv": [ 1.0, 1.0, 2.0, 4.0 ] },
+				"up": { "texture": "#linen", "uv": [ 1.0, 1.0, 2.0, 2.0 ] },
+				"down": { "texture": "#linen", "uv": [ 1.0, 1.0, 2.0, 2.0 ] }
+			}
+		}
+	]
+}

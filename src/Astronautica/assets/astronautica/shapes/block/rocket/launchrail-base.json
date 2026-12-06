@@ -1,0 +1,171 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oak": "game:block/wood/oak",
+		"oakdark": "game:block/wood/oak-dark",
+		"iron": "game:block/metal/anvil/iron",
+		"planks": "game:block/wood/planks/oak1"
+	},
+	"elements": [
+		{
+			"name": "LeftSkid",
+			"from": [ 2.8, 0.0, 2.5 ],
+			"to": [ 4.3, 1.3, 13.5 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 3.0, 5.5 ] },
+				"east": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 12.0, 5.5 ] },
+				"south": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 3.0, 5.5 ] },
+				"west": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 12.0, 5.5 ] },
+				"up": { "texture": "#oakdark", "uv": [ 4.0, 1.0, 6.0, 12.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 4.0, 1.0, 6.0, 12.0 ] }
+			}
+		},
+		{
+			"name": "RightSkid",
+			"from": [ 11.7, 0.0, 2.5 ],
+			"to": [ 13.2, 1.3, 13.5 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 3.0, 5.5 ] },
+				"east": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 12.0, 5.5 ] },
+				"south": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 3.0, 5.5 ] },
+				"west": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 12.0, 5.5 ] },
+				"up": { "texture": "#oakdark", "uv": [ 4.0, 1.0, 6.0, 12.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 4.0, 1.0, 6.0, 12.0 ] }
+			}
+		},
+		{
+			"name": "FrontSpreader",
+			"from": [ 3.2, 0.2, 11.8 ],
+			"to": [ 12.8, 1.2, 13.0 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.0 ] },
+				"east": { "texture": "#oakdark", "uv": [ 4.0, 4.0, 5.5, 5.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.0 ] },
+				"west": { "texture": "#oakdark", "uv": [ 4.0, 4.0, 5.5, 5.0 ] },
+				"up": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.5 ] },
+				"down": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.5 ] }
+			}
+		},
+		{
+			"name": "RearSpreader",
+			"from": [ 3.2, 0.2, 3.0 ],
+			"to": [ 12.8, 1.2, 4.2 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.0 ] },
+				"east": { "texture": "#oakdark", "uv": [ 4.0, 4.0, 5.5, 5.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.0 ] },
+				"west": { "texture": "#oakdark", "uv": [ 4.0, 4.0, 5.5, 5.0 ] },
+				"up": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.5 ] },
+				"down": { "texture": "#oakdark", "uv": [ 1.0, 4.0, 11.0, 5.5 ] }
+			}
+		},
+		{
+			"name": "LeftAFrontLeg",
+			"from": [ 3.1, 1.0, 11.5 ],
+			"to": [ 4.3, 11.2, 12.7 ],
+			"rotationOrigin": [ 3.7, 1.0, 12.1 ],
+			"rotationX": -22.0,
+			"rotationZ": -7.0,
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"south": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"up": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] },
+				"down": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] }
+			}
+		},
+		{
+			"name": "LeftABackLeg",
+			"from": [ 3.1, 1.0, 3.3 ],
+			"to": [ 4.3, 11.2, 4.5 ],
+			"rotationOrigin": [ 3.7, 1.0, 3.9 ],
+			"rotationX": 22.0,
+			"rotationZ": -7.0,
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"south": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"up": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] },
+				"down": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] }
+			}
+		},
+		{
+			"name": "RightAFrontLeg",
+			"from": [ 11.7, 1.0, 11.5 ],
+			"to": [ 12.9, 11.2, 12.7 ],
+			"rotationOrigin": [ 12.3, 1.0, 12.1 ],
+			"rotationX": -22.0,
+			"rotationZ": 7.0,
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"south": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"up": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] },
+				"down": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] }
+			}
+		},
+		{
+			"name": "RightABackLeg",
+			"from": [ 11.7, 1.0, 3.3 ],
+			"to": [ 12.9, 11.2, 4.5 ],
+			"rotationOrigin": [ 12.3, 1.0, 3.9 ],
+			"rotationX": 22.0,
+			"rotationZ": 7.0,
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"east": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"south": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"west": { "texture": "#oak", "uv": [ 2.0, 1.0, 3.5, 11.0 ] },
+				"up": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] },
+				"down": { "texture": "#oak", "uv": [ 2.0, 2.0, 3.5, 3.5 ] }
+			}
+		},
+		{
+			"name": "LeftPivotBracket",
+			"from": [ 4.2, 9.1, 7.1 ],
+			"to": [ 5.3, 10.7, 8.9 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"east": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"south": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"west": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"up": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"down": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] }
+			}
+		},
+		{
+			"name": "RightPivotBracket",
+			"from": [ 10.7, 9.1, 7.1 ],
+			"to": [ 11.8, 10.7, 8.9 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"east": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"south": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"west": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"up": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] },
+				"down": { "texture": "#iron", "uv": [ 2.0, 2.0, 5.0, 5.0 ] }
+			}
+		},
+		{
+			"name": "PivotAxle",
+			"from": [ 4.8, 9.5, 7.45 ],
+			"to": [ 11.2, 10.3, 8.55 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 2.0, 2.0, 10.0, 4.0 ] },
+				"east": { "texture": "#iron", "uv": [ 2.0, 2.0, 4.0, 4.0 ] },
+				"south": { "texture": "#iron", "uv": [ 2.0, 2.0, 10.0, 4.0 ] },
+				"west": { "texture": "#iron", "uv": [ 2.0, 2.0, 4.0, 4.0 ] },
+				"up": { "texture": "#iron", "uv": [ 2.0, 2.0, 10.0, 4.0 ] },
+				"down": { "texture": "#iron", "uv": [ 2.0, 2.0, 10.0, 4.0 ] }
+			}
+		}
+	]
+}

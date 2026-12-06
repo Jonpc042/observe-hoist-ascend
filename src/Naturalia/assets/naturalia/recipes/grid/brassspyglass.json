@@ -1,0 +1,12 @@
+{
+	"ingredientPattern": "L_L,RBR,_W_",
+	"ingredients": {
+		"L": { "type": "item", "code": "quartzlens" },
+		"B": { "type": "item", "code": "game:metalplate-brass" },
+		"R": { "type": "item", "code": "game:resin" },
+		"W": { "type": "item", "code": "game:beeswax" }
+	},
+	"width": 3,
+	"height": 3,
+	"output": { "type": "item", "code": "brassspyglass", "quantity": 1 }
+}

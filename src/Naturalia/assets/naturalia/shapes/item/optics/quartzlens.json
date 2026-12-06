@@ -1,0 +1,39 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"quartz": "game:block/glass/quartz"
+	},
+	"elements": [
+		{
+			"name": "LensCore",
+			"from": [ 5.5, 0.4, 5.5 ],
+			"to": [ 10.5, 1.8, 10.5 ],
+			"faces": {
+				"north": { "texture": "#quartz", "uv": [ 5.0, 6.0, 10.0, 7.5 ] },
+				"east": { "texture": "#quartz", "uv": [ 5.0, 6.0, 10.0, 7.5 ] },
+				"south": { "texture": "#quartz", "uv": [ 5.0, 6.0, 10.0, 7.5 ] },
+				"west": { "texture": "#quartz", "uv": [ 5.0, 6.0, 10.0, 7.5 ] },
+				"up": { "texture": "#quartz", "uv": [ 4.0, 4.0, 11.0, 11.0 ] },
+				"down": { "texture": "#quartz", "uv": [ 4.0, 4.0, 11.0, 11.0 ] }
+			}
+		},
+		{
+			"name": "LensCrownTop",
+			"from": [ 6.2, 0.2, 6.2 ],
+			"to": [ 9.8, 2.1, 9.8 ],
+			"faces": {
+				"north": { "texture": "#quartz", "uv": [ 6.0, 6.0, 10.0, 8.0 ] },
+				"east": { "texture": "#quartz", "uv": [ 6.0, 6.0, 10.0, 8.0 ] },
+				"south": { "texture": "#quartz", "uv": [ 6.0, 6.0, 10.0, 8.0 ] },
+				"west": { "texture": "#quartz", "uv": [ 6.0, 6.0, 10.0, 8.0 ] },
+				"up": { "texture": "#quartz", "uv": [ 5.0, 5.0, 11.0, 11.0 ] },
+				"down": { "texture": "#quartz", "uv": [ 5.0, 5.0, 11.0, 11.0 ] }
+			}
+		}
+	]
+}

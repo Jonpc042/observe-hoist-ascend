@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Cake.Common;
 using Cake.Common.IO;
 using Cake.Common.Tools.DotNet;
@@ -24,22 +26,53 @@ public static class Program
     }
 }
 
+public sealed record ModPackageTarget(string ProjectName, string RelativeDir, string ModId, string Version);
+
 public class BuildContext : FrostingContext
 {
-    public const string ProjectName = "GalacticStoryCore";
+    private static readonly (string ProjectName, string RelativeDir)[] AllModDefinitions =
+    {
+        ("Naturalia", "src/Naturalia"),
+        ("Mechanica", "src/Mechanica"),
+        ("Astronautica", "src/Astronautica")
+    };
+
     public string BuildConfiguration { get; }
-    public string Version { get; }
-    public string Name { get; }
+    public string TargetModFilter { get; }
     public bool SkipJsonValidation { get; }
+    public IReadOnlyList<ModPackageTarget> SelectedMods { get; }
 
     public BuildContext(ICakeContext context)
         : base(context)
     {
         BuildConfiguration = context.Argument("configuration", "Release");
+        TargetModFilter = context.Argument("mod", "all");
         SkipJsonValidation = context.Argument("skipJsonValidation", false);
-        var modInfo = context.DeserializeJsonFromFile<ModInfo>($"../{ProjectName}/modinfo.json");
-        Version = modInfo.Version;
-        Name = modInfo.ModID;
+
+        var loaded = new List<ModPackageTarget>();
+        foreach ((string projectName, string relativeDir) in AllModDefinitions)
+        {
+            var modInfo = context.DeserializeJsonFromFile<ModInfo>($"../{relativeDir}/modinfo.json");
+            loaded.Add(new ModPackageTarget(projectName, relativeDir, modInfo.ModID, modInfo.Version));
+        }
+
+        if (string.Equals(TargetModFilter, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedMods = loaded;
+        }
+        else
+        {
+            ModPackageTarget match = loaded.FirstOrDefault(m =>
+                string.Equals(m.ModId, TargetModFilter, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(m.ProjectName, TargetModFilter, StringComparison.OrdinalIgnoreCase));
+
+            if (match == null)
+            {
+                throw new Exception($"Unknown --mod='{TargetModFilter}'. Expected 'all', 'naturalia', 'mechanica', or 'astronautica'.");
+            }
+
+            SelectedMods = new[] { match };
+        }
     }
 }
 
@@ -52,17 +85,21 @@ public sealed class ValidateJsonTask : FrostingTask<BuildContext>
         {
             return;
         }
-        var jsonFiles = context.GetFiles($"../{BuildContext.ProjectName}/assets/**/*.json");
-        foreach (var file in jsonFiles)
+
+        foreach (ModPackageTarget mod in context.SelectedMods)
         {
-            try
+            var jsonFiles = context.GetFiles($"../{mod.RelativeDir}/assets/**/*.json");
+            foreach (var file in jsonFiles)
             {
-                var json = File.ReadAllText(file.FullPath);
-                JToken.Parse(json);
-            }
-            catch (JsonException ex)
-            {
-                throw new Exception($"Validation failed for JSON file: {file.FullPath}{Environment.NewLine}{ex.Message}", ex);
+                try
+                {
+                    var json = File.ReadAllText(file.FullPath);
+                    JToken.Parse(json);
+                }
+                catch (JsonException ex)
+                {
+                    throw new Exception($"Validation failed for JSON file: {file.FullPath}{Environment.NewLine}{ex.Message}", ex);
+                }
             }
         }
     }
@@ -74,18 +111,21 @@ public sealed class BuildTask : FrostingTask<BuildContext>
 {
     public override void Run(BuildContext context)
     {
-        context.DotNetClean($"../{BuildContext.ProjectName}/{BuildContext.ProjectName}.csproj",
-            new DotNetCleanSettings
-            {
-                Configuration = context.BuildConfiguration
-            });
+        foreach (ModPackageTarget mod in context.SelectedMods)
+        {
+            string csproj = $"../{mod.RelativeDir}/{mod.ProjectName}.csproj";
+            context.DotNetClean(csproj,
+                new DotNetCleanSettings
+                {
+                    Configuration = context.BuildConfiguration
+                });
 
-
-        context.DotNetPublish($"../{BuildContext.ProjectName}/{BuildContext.ProjectName}.csproj",
-            new DotNetPublishSettings
-            {
-                Configuration = context.BuildConfiguration
-            });
+            context.DotNetPublish(csproj,
+                new DotNetPublishSettings
+                {
+                    Configuration = context.BuildConfiguration
+                });
+        }
     }
 }
 
@@ -96,19 +136,36 @@ public sealed class PackageTask : FrostingTask<BuildContext>
     public override void Run(BuildContext context)
     {
         context.EnsureDirectoryExists("../Releases");
-        context.CleanDirectory("../Releases");
-        context.EnsureDirectoryExists($"../Releases/{context.Name}");
-        context.CopyFiles($"../{BuildContext.ProjectName}/bin/{context.BuildConfiguration}/Mods/mod/publish/*", $"../Releases/{context.Name}");
-        if (context.DirectoryExists($"../{BuildContext.ProjectName}/assets"))
+        if (string.Equals(context.TargetModFilter, "all", StringComparison.OrdinalIgnoreCase))
         {
-            context.CopyDirectory($"../{BuildContext.ProjectName}/assets", $"../Releases/{context.Name}/assets");
+            context.CleanDirectory("../Releases");
         }
-        context.CopyFile($"../{BuildContext.ProjectName}/modinfo.json", $"../Releases/{context.Name}/modinfo.json");
-        if (context.FileExists($"../{BuildContext.ProjectName}/modicon.png"))
+
+        foreach (ModPackageTarget mod in context.SelectedMods)
         {
-            context.CopyFile($"../{BuildContext.ProjectName}/modicon.png", $"../Releases/{context.Name}/modicon.png");
+            string stageDir = $"../Releases/{mod.ModId}";
+            string zipPath = $"../Releases/{mod.ModId}_{mod.Version}.zip";
+
+            context.EnsureDirectoryExists(stageDir);
+            context.CleanDirectory(stageDir);
+            if (context.FileExists(zipPath))
+            {
+                context.DeleteFile(zipPath);
+            }
+
+            context.CopyFiles($"../{mod.RelativeDir}/bin/{context.BuildConfiguration}/Mods/{mod.ModId}/publish/*", stageDir);
+            if (context.DirectoryExists($"../{mod.RelativeDir}/assets"))
+            {
+                context.CopyDirectory($"../{mod.RelativeDir}/assets", $"{stageDir}/assets");
+            }
+            context.CopyFile($"../{mod.RelativeDir}/modinfo.json", $"{stageDir}/modinfo.json");
+            if (context.FileExists($"../{mod.RelativeDir}/modicon.png"))
+            {
+                context.CopyFile($"../{mod.RelativeDir}/modicon.png", $"{stageDir}/modicon.png");
+            }
+
+            context.Zip(stageDir, zipPath);
         }
-        context.Zip($"../Releases/{context.Name}", $"../Releases/{context.Name}_{context.Version}.zip");
     }
 }
 
