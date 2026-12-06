@@ -1,0 +1,11 @@
+{
+	"mod-title": "Naturalia",
+	"item-quartzlens": "Ground Quartz Lens",
+	"itemdesc-quartzlens": "A hand-shaped quartz lens ground with sand against a powered grinding wheel.",
+	"item-brassspyglass": "Brass Spyglass",
+	"itemdesc-brassspyglass": "A pocket brass drawtube fitted with two ground quartz lenses for 4.5x distance scouting.",
+	"spyglass-heldinfo": "Magnification: {0:0.0}x optical zoom",
+	"heldhelp-spyglass-zoom": "Peer Through Spyglass (Hold)",
+	"blockhelp-grindingwheel-lens": "Grind Quartz Lens (Sand in Offhand)",
+	"lensgrind-error-unpowered": "The grinding wheel must be spinning under mechanical power to shape a lens."
+}

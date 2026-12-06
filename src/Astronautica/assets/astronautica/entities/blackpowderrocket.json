@@ -1,0 +1,20 @@
+{
+	"code": "blackpowderrocket",
+	"class": "Astronautica.BlackPowderRocket",
+	"tags": ["inanimate"],
+	"weight": 15,
+	"hitboxSize": { "x": 0.4, "y": 0.4 },
+	"eyeHeight": 0.2,
+	"client": {
+		"size": 1,
+		"renderer": "Shape",
+		"shape": { "base": "entity/rocket/blackpowderrocket", "rotateY": -90 },
+		"behaviors": [
+			{ "code": "interpolateposition" }
+		]
+	},
+	"server": {
+		"behaviors": []
+	},
+	"sounds": {}
+}

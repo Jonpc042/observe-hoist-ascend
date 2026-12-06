@@ -1,8 +1,0 @@
-[
-	{
-		"op": "replace",
-		"path": "/class",
-		"value": "GalacticStoryCore.GrindingWheel",
-		"file": "game:blocktypes/mechanics/grindingwheel.json"
-	}
-]

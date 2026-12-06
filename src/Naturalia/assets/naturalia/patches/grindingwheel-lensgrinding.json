@@ -1,0 +1,8 @@
+[
+	{
+		"op": "replace",
+		"path": "/class",
+		"value": "Naturalia.GrindingWheel",
+		"file": "game:blocktypes/mechanics/grindingwheel.json"
+	}
+]
