@@ -57,9 +57,14 @@ public sealed class CraneState
 
     public void FromTreeAttributes(ITreeAttribute tree)
     {
+        FromTreeAttributes(tree, CraneEnvelopeConfig.TimberCrane);
+    }
+
+    public void FromTreeAttributes(ITreeAttribute tree, CraneEnvelopeConfig envelope)
+    {
         Yaw = CraneKinematics.NormalizeYaw(tree.GetFloat("craneYaw", 0f));
-        TrolleyOffset = CraneKinematics.ClampTrolley(tree.GetFloat("craneTrolley", CraneConfig.DefaultTrolleyOffset));
-        CableDepth = CraneKinematics.ClampCableDepth(tree.GetFloat("craneCable", CraneConfig.DefaultCableDepth));
+        TrolleyOffset = CraneKinematics.ClampTrolley(tree.GetFloat("craneTrolley", envelope.DefaultTrolleyOffset), envelope);
+        CableDepth = CraneKinematics.ClampCableDepth(tree.GetFloat("craneCable", envelope.DefaultCableDepth), envelope);
 
         if (tree.GetTreeAttribute("cranePayload") is ITreeAttribute payloadTree)
         {

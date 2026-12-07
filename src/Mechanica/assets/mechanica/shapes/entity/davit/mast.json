@@ -1,0 +1,89 @@
+{
+	"editor": { "allAngles": false, "entityTextureMode": false },
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oak": "game:block/wood/oak",
+		"oakdark": "game:block/wood/oak-dark",
+		"bronze": "game:block/metal/anvil/bismuthbronze",
+		"iron": "game:block/metal/anvil/iron",
+		"rope": "game:block/cloth/reedrope"
+	},
+	"elements": [
+		{
+			"name": "DavitSocketBase",
+			"from": [ 2.0, 0.0, 2.0 ],
+			"to": [ 14.0, 3.0, 14.0 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"east": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"west": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"up": { "texture": "#oakdark", "uv": [ 2.0, 2.0, 14.0, 14.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 2.0, 2.0, 14.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "DavitBronzeBaseCollar",
+			"from": [ 5.0, 3.0, 5.0 ],
+			"to": [ 11.0, 6.0, 11.0 ],
+			"faces": {
+				"north": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+				"east": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+				"south": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+				"west": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+				"up": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 6.0 ] }
+			}
+		},
+		{
+			"name": "DavitMastColumn",
+			"from": [ 5.5, 3.0, 5.5 ],
+			"to": [ 10.5, 58.0, 10.5 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 5.0, 0.0, 10.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 5.0, 0.0, 10.0, 16.0 ] },
+				"south": { "texture": "#oak", "uv": [ 5.0, 0.0, 10.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 5.0, 0.0, 10.0, 16.0 ] },
+				"up": { "texture": "#bronze", "uv": [ 5.0, 5.0, 10.0, 10.0 ] }
+			}
+		},
+		{
+			"name": "DavitPivotCollar",
+			"from": [ 5.0, 52.0, 5.0 ],
+			"to": [ 11.0, 55.5, 11.0 ],
+			"faces": {
+				"north": { "texture": "#bronze", "uv": [ 3.0, 6.0, 9.0, 9.5 ] },
+				"east": { "texture": "#bronze", "uv": [ 3.0, 6.0, 9.0, 9.5 ] },
+				"south": { "texture": "#bronze", "uv": [ 3.0, 6.0, 9.0, 9.5 ] },
+				"west": { "texture": "#bronze", "uv": [ 3.0, 6.0, 9.0, 9.5 ] },
+				"up": { "texture": "#bronze", "uv": [ 3.0, 3.0, 9.0, 9.0 ] },
+				"down": { "texture": "#bronze", "uv": [ 3.0, 3.0, 9.0, 9.0 ] }
+			}
+		},
+		{
+			"name": "DavitWinchDrum",
+			"from": [ 4.0, 12.0, 2.5 ],
+			"to": [ 12.0, 17.0, 5.5 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 4.0, 5.0, 12.0, 10.0 ] },
+				"east": { "texture": "#bronze", "uv": [ 4.0, 4.0, 9.0, 9.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 4.0, 5.0, 12.0, 10.0 ] },
+				"west": { "texture": "#bronze", "uv": [ 4.0, 4.0, 9.0, 9.0 ] },
+				"up": { "texture": "#rope", "uv": [ 2.0, 4.0, 10.0, 7.0 ] },
+				"down": { "texture": "#rope", "uv": [ 2.0, 4.0, 10.0, 7.0 ] }
+			}
+		},
+		{
+			"name": "DavitWinchCrank",
+			"from": [ 12.0, 13.5, 3.5 ],
+			"to": [ 14.5, 18.5, 4.5 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 4.0, 4.0, 6.5, 9.0 ] },
+				"east": { "texture": "#iron", "uv": [ 4.0, 4.0, 5.0, 9.0 ] },
+				"south": { "texture": "#iron", "uv": [ 4.0, 4.0, 6.5, 9.0 ] },
+				"west": { "texture": "#iron", "uv": [ 4.0, 4.0, 5.0, 9.0 ] },
+				"up": { "texture": "#iron", "uv": [ 4.0, 4.0, 6.5, 5.0 ] }
+			}
+		}
+	]
+}

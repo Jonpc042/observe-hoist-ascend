@@ -1,0 +1,170 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"rope": "game:block/cloth/reedrope",
+		"iron": "game:block/metal/anvil/iron"
+	},
+	"elements": [
+		{
+			"name": "LowerChimeBeltN",
+			"from": [ 1.6, 3.5, 1.4 ],
+			"to": [ 14.4, 4.7, 2.2 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] },
+				"down": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] }
+			}
+		},
+		{
+			"name": "LowerChimeBeltS",
+			"from": [ 1.6, 3.5, 13.8 ],
+			"to": [ 14.4, 4.7, 14.6 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] },
+				"down": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] }
+			}
+		},
+		{
+			"name": "LowerChimeBeltW",
+			"from": [ 1.4, 3.5, 1.6 ],
+			"to": [ 2.2, 4.7, 14.4 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "LowerChimeBeltE",
+			"from": [ 13.8, 3.5, 1.6 ],
+			"to": [ 14.6, 4.7, 14.4 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "UpperChimeBeltN",
+			"from": [ 1.6, 11.3, 1.4 ],
+			"to": [ 14.4, 12.5, 2.2 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] },
+				"down": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] }
+			}
+		},
+		{
+			"name": "UpperChimeBeltS",
+			"from": [ 1.6, 11.3, 13.8 ],
+			"to": [ 14.4, 12.5, 14.6 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] },
+				"down": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.0 ] }
+			}
+		},
+		{
+			"name": "UpperChimeBeltW",
+			"from": [ 1.4, 11.3, 1.6 ],
+			"to": [ 2.2, 12.5, 14.4 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "UpperChimeBeltE",
+			"from": [ 13.8, 11.3, 1.6 ],
+			"to": [ 14.6, 12.5, 14.4 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"east": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.0, 7.2 ] },
+				"west": { "texture": "#rope", "uv": [ 1.0, 6.0, 14.0, 7.2 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 1.0, 7.0, 14.0 ] }
+			}
+		},
+		{
+			"name": "WestSlingSide",
+			"from": [ 1.2, 3.5, 7.35 ],
+			"to": [ 2.1, 15.8, 8.65 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.0, 12.5 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.5, 12.5 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.0, 12.5 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.5, 12.5 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.5, 7.5 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.5, 7.5 ] }
+			}
+		},
+		{
+			"name": "EastSlingSide",
+			"from": [ 13.9, 3.5, 7.35 ],
+			"to": [ 14.8, 15.8, 8.65 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.0, 12.5 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.5, 12.5 ] },
+				"south": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.0, 12.5 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 0.0, 7.5, 12.5 ] },
+				"up": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.5, 7.5 ] },
+				"down": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.5, 7.5 ] }
+			}
+		},
+		{
+			"name": "TopBridleX",
+			"from": [ 1.2, 15.3, 7.45 ],
+			"to": [ 14.8, 16.3, 8.55 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 1.0, 6.0, 15.0, 7.0 ] },
+				"east": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.2, 7.0 ] },
+				"south": { "texture": "#rope", "uv": [ 1.0, 6.0, 15.0, 7.0 ] },
+				"west": { "texture": "#rope", "uv": [ 6.0, 6.0, 7.2, 7.0 ] },
+				"up": { "texture": "#rope", "uv": [ 1.0, 6.0, 15.0, 7.2 ] },
+				"down": { "texture": "#rope", "uv": [ 1.0, 6.0, 15.0, 7.2 ] }
+			}
+		},
+		{
+			"name": "HookShackle",
+			"from": [ 7.1, 15.9, 7.1 ],
+			"to": [ 8.9, 17.7, 8.9 ],
+			"faces": {
+				"north": { "texture": "#iron", "uv": [ 6.0, 6.0, 8.0, 8.0 ] },
+				"east": { "texture": "#iron", "uv": [ 6.0, 6.0, 8.0, 8.0 ] },
+				"south": { "texture": "#iron", "uv": [ 6.0, 6.0, 8.0, 8.0 ] },
+				"west": { "texture": "#iron", "uv": [ 6.0, 6.0, 8.0, 8.0 ] },
+				"up": { "texture": "#iron", "uv": [ 6.0, 6.0, 8.0, 8.0 ] },
+				"down": { "texture": "#iron", "uv": [ 6.0, 6.0, 8.0, 8.0 ] }
+			}
+		}
+	]
+}

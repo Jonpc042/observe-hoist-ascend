@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using Mechanica.Cargo;
 using Mechanica.Client;
 using Mechanica.Core;
 using Mechanica.Entities;
@@ -37,16 +38,30 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
     private bool blockRemoved;
     private bool wasCableDescending;
     private float creakCooldown;
+    private float perishTickAccum;
     private CraneRenderer? renderer;
 
     public CraneState State { get; } = new();
     public CraneInputState ActiveInput { get; } = new();
     public EntityAgent? MountedBy { get; private set; }
+    public string MetalPlateCode { get; set; } = "game:metalplate-tinbronze";
 
+    public CraneHostId HostId => CraneHostId.ForBlock(Pos);
+    public CraneEnvelopeConfig Envelope => CraneEnvelopeConfig.TimberCrane;
     public BlockPos AnchorPos => Pos;
     public Vec3d AnchorWorldPos => anchorWorldPos.Set(Pos.X, Pos.InternalY, Pos.Z);
+    public float BaseWorldYaw => CraneKinematics.NormalizeYaw(GetBaseFacingAngleRad());
     public IWorldAccessor? World => Api?.World;
     public Entity? Controller => MountedBy;
+    public bool IsCounterweighted => State.HasCounterweight;
+
+    public bool TryGetHookWorldPos(out double x, out double y, out double z)
+    {
+        (x, y, z) = CraneKinematics.ComputeHookWorldPos(
+            Pos.X, Pos.InternalY, Pos.Z,
+            State.Yaw, State.TrolleyOffset, State.CableDepth);
+        return true;
+    }
 
     // IMountable & IMountableSeat
     public IMountableSeat[] Seats => new IMountableSeat[] { this };
@@ -154,6 +169,27 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
 
     private void OnServerTick(float dt)
     {
+        if (State.HasPayload && Api?.World != null)
+        {
+            perishTickAccum += dt;
+            if (perishTickAccum >= CargoPerishService.CoarseAmbientTickSeconds)
+            {
+                perishTickAccum = 0f;
+                if (TryGetHookWorldPos(out double hx, out double hy, out double hz)
+                    && CargoPerishService.TickSuspendedPayloadAmbient(
+                        Api.World,
+                        new Vec3d(hx, CraneKinematics.ComputeCarriedPayloadCenterY(hy), hz),
+                        State.Payload))
+                {
+                    MarkDirty(false);
+                }
+            }
+        }
+        else
+        {
+            perishTickAccum = 0f;
+        }
+
         if (MountedBy == null && !State.HasLatchedEntity) return;
 
         if (StepServerSimulation(dt))
@@ -275,14 +311,15 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
             double prevBottomY = CraneKinematics.ComputeAssemblyBottomY(Pos.InternalY, prevCable, assemblyOffset);
             double proposedBottomY = CraneKinematics.ComputeAssemblyBottomY(Pos.InternalY, proposedCable, assemblyOffset);
 
-            double? surfaceTopY = CraneCollisionService.FindGroundSurface(
+            double? surfaceTopY = CraneCollisionService.FindDescendingStopSurface(
                 Api.World,
                 hx,
                 hz,
                 prevBottomY,
                 proposedBottomY,
                 sampleExtent,
-                Pos.dimension);
+                Pos.dimension,
+                State.LatchedEntityId);
 
             if (surfaceTopY.HasValue)
             {
@@ -473,148 +510,19 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
 
     public bool TryToggleLatch(IServerPlayer? player, out string? feedbackCode)
     {
-        feedbackCode = null;
-        if (Api is not ICoreServerAPI sapi) return false;
-
-        var (hx, hy, hz) = CraneKinematics.ComputeHookWorldPos(
-            Pos.X, Pos.InternalY, Pos.Z,
-            State.Yaw, State.TrolleyOffset, State.CableDepth);
-
-        if (!State.HasAnyPayload)
+        if (!CargoTransferService.TryCraneToggleLatch(this, player, out feedbackCode))
         {
-            EntityHoistCage? targetCage = FindNearbyUnlatchedCage(sapi.World, hx, hy, hz);
-            if (targetCage != null)
+            if (feedbackCode == CranePayloadService.ErrorInvalidPayload && !State.HasLatchedEntity && !State.HasPayload)
             {
-                if (player != null && !sapi.World.Claims.TryAccess(player, targetCage.Pos.AsBlockPos, EnumBlockAccessFlags.BuildOrBreak))
-                {
-                    feedbackCode = CranePayloadService.ErrorClaim;
-                    return false;
-                }
-
-                State.LatchedEntityId = targetCage.EntityId;
-                State.LatchedEntityOriginalYaw = CraneKinematics.NormalizeYaw(targetCage.Pos.Yaw);
-                State.LatchedEntityPickupJibYaw = State.Yaw;
-                targetCage.AttachToCrane(Pos);
-
-                float minClearDepth = CraneKinematics.ClampCableDepth(
-                    (float)((Pos.InternalY + CraneConfig.JibPivotHeight)
-                    - (targetCage.Pos.InternalY + 0.05 + CraneConfig.HoistCageAssemblyBottomOffset)));
-                if (State.CableDepth > minClearDepth)
-                {
-                    State.CableDepth = minClearDepth;
-                }
-
-                SyncLatchedEntityServer(targetCage);
-                sapi.World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), hx, hy, hz, null, true, 12f, 0.9f);
                 MarkDirty(true);
                 SyncState();
-                return true;
             }
-
-            var (bx, by, bz) = CraneKinematics.WorldToBlockCoords(hx, hy, hz);
-            var hookCell = new BlockPos(bx, by, bz, Pos.dimension);
-
-            BlockPos? targetPos = CranePayloadService.FindPickupTarget(sapi.World, hookCell);
-            if (targetPos == null)
-            {
-                feedbackCode = CranePayloadService.ErrorNoTarget;
-                return false;
-            }
-
-            if (!CranePayloadService.TryPickUp(sapi.World, sapi, player, targetPos, State.Yaw, out CranePayloadData? captured, out feedbackCode))
-            {
-                return false;
-            }
-
-            State.Payload = captured;
-
-            // Lift cable slightly if needed so the newly hooked container clears its resting floor.
-            float minClearPayloadDepth = CraneKinematics.ClampCableDepth(
-                (float)((Pos.InternalY + CraneConfig.JibPivotHeight)
-                - (targetPos.InternalY + 0.05 + CraneConfig.GetAssemblyBottomOffset(true))));
-            if (State.CableDepth > minClearPayloadDepth)
-            {
-                State.CableDepth = minClearPayloadDepth;
-            }
-
-            MarkDirty(true);
-            SyncState();
-            return true;
+            return false;
         }
-        else if (State.HasLatchedEntity)
-        {
-            EntityHoistCage? cage = ResolveLatchedCage();
-            if (cage == null)
-            {
-                State.LatchedEntityId = 0;
-                MarkDirty(true);
-                SyncState();
-                feedbackCode = CranePayloadService.ErrorInvalidPayload;
-                return false;
-            }
 
-            double cageBottomY = CraneKinematics.ComputeLatchedCageBottomY(hy);
-            double? supportTopY = FindCageSupportSurface(sapi.World, hx, cageBottomY, hz, Pos.dimension);
-            if (!supportTopY.HasValue)
-            {
-                feedbackCode = CranePayloadService.ErrorNoSupport;
-                return false;
-            }
-
-            if (player != null)
-            {
-                var checkPos = new BlockPos((int)Math.Floor(hx), (int)Math.Floor(supportTopY.Value), (int)Math.Floor(hz), Pos.dimension);
-                if (!sapi.World.Claims.TryAccess(player, checkPos, EnumBlockAccessFlags.BuildOrBreak))
-                {
-                    feedbackCode = CranePayloadService.ErrorClaim;
-                    return false;
-                }
-            }
-
-            float placedYaw = CraneKinematics.ComputeRotatedPayloadYaw(
-                State.LatchedEntityOriginalYaw,
-                State.LatchedEntityPickupJibYaw,
-                State.Yaw);
-
-            cage.Pos.SetPos(hx, supportTopY.Value, hz);
-            cage.Pos.Yaw = placedYaw;
-            if (cage.MountedBy != null)
-            {
-                cage.MountedBy.Pos.SetPos(hx, supportTopY.Value + 0.14, hz);
-            }
-
-            cage.DetachFromCrane();
-            State.LatchedEntityId = 0;
-            sapi.World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), hx, hy, hz, null, true, 12f, 0.9f);
-            MarkDirty(true);
-            SyncState();
-            return true;
-        }
-        else
-        {
-            CranePayloadData payload = State.Payload!;
-            Block? payloadBlock = sapi.World.GetBlock(new AssetLocation(payload.BlockCode));
-            if (payloadBlock == null || payloadBlock.Id == 0)
-            {
-                feedbackCode = CranePayloadService.ErrorInvalidPayload;
-                return false;
-            }
-
-            double payloadCenterY = CraneKinematics.ComputeCarriedPayloadCenterY(hy);
-            var (px, py, pz) = CraneKinematics.WorldToBlockCoords(hx, payloadCenterY, hz);
-            var payloadCell = new BlockPos(px, py, pz, Pos.dimension);
-
-            BlockPos placePos = CranePayloadService.ResolvePlacementTarget(sapi.World, payloadCell, payloadBlock);
-            if (!CranePayloadService.TryPlace(sapi.World, sapi, player, placePos, payload, State.Yaw, out feedbackCode))
-            {
-                return false;
-            }
-
-            State.Payload = null;
-            MarkDirty(true);
-            SyncState();
-            return true;
-        }
+        MarkDirty(true);
+        SyncState();
+        return true;
     }
 
     private EntityHoistCage? ResolveLatchedCage()
@@ -646,47 +554,6 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
             State.Yaw);
 
         cage.SyncFromCraneServer(hx, hy, hz, worldYaw);
-    }
-
-    private static EntityHoistCage? FindNearbyUnlatchedCage(IWorldAccessor world, double hx, double hy, double hz)
-    {
-        var searchCenter = new Vec3d(hx, hy - 1.1, hz);
-        Entity[] candidates = world.GetEntitiesAround(
-            searchCenter,
-            1.4f,
-            1.9f,
-            e => e is EntityHoistCage c && c.Alive && !c.IsAttachedToCrane);
-
-        EntityHoistCage? best = null;
-        double bestDistSq = double.MaxValue;
-        for (int i = 0; i < candidates.Length; i++)
-        {
-            if (candidates[i] is not EntityHoistCage cage) continue;
-
-            double dx = cage.Pos.X - hx;
-            double dy = (cage.Pos.InternalY + CraneConfig.HoistCageHeightBlocks) - hy;
-            double dz = cage.Pos.Z - hz;
-            double distSq = dx * dx + dy * dy + dz * dz;
-            if (distSq < bestDistSq)
-            {
-                bestDistSq = distSq;
-                best = cage;
-            }
-        }
-
-        return best;
-    }
-
-    private static double? FindCageSupportSurface(IWorldAccessor world, double worldX, double cageBottomY, double worldZ, int dimension)
-    {
-        return CraneCollisionService.FindGroundSurface(
-            world,
-            worldX,
-            worldZ,
-            cageBottomY + 0.15,
-            cageBottomY - 1.1,
-            0.35,
-            dimension);
     }
 
     public void MountableToTreeAttributes(TreeAttribute tree)
@@ -766,6 +633,12 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
                 }
             }
 
+            if (State.HasPayload && State.Payload != null)
+            {
+                CargoTransferService.EjectSuspendedPayload(Api.World, Pos.ToVec3d().Add(0.5, 0.5, 0.5), State.Payload);
+                State.Payload = null;
+            }
+
             State.CounterweightCode = null;
             ResolveLatchedCage()?.DetachFromCrane();
             State.LatchedEntityId = 0;
@@ -781,7 +654,13 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
 
         if (Api?.Side == EnumAppSide.Server)
         {
+            if (State.HasPayload && State.Payload != null)
+            {
+                CargoTransferService.EjectSuspendedPayload(Api.World, Pos.ToVec3d().Add(0.5, 0.5, 0.5), State.Payload);
+                State.Payload = null;
+            }
             ResolveLatchedCage()?.DetachFromCrane();
+            State.LatchedEntityId = 0;
         }
 
         if (serverTickListenerId != 0)
@@ -816,6 +695,7 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
         State.ToTreeAttributes(tree);
         tree.SetLong("mountedByEntityId", mountedByEntityId);
         if (mountedByPlayerUid != null) tree.SetString("mountedByPlayerUid", mountedByPlayerUid);
+        tree.SetString("metalCode", MetalPlateCode);
     }
 
     public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor worldForResolving)
@@ -824,6 +704,7 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
         State.FromTreeAttributes(tree);
         mountedByEntityId = tree.GetLong("mountedByEntityId");
         mountedByPlayerUid = tree.GetString("mountedByPlayerUid");
+        MetalPlateCode = tree.GetString("metalCode", "game:metalplate-tinbronze");
         renderer?.NotifyPayloadChanged();
         renderer?.NotifyCounterweightChanged();
     }
@@ -832,7 +713,6 @@ public class BlockEntityTimberCrane : BlockEntity, ICraneHost, IMountable, IMoun
     {
         base.GetBlockInfo(forPlayer, dsc);
 
-        dsc.AppendLine(Lang.Get(ModConstants.ModId + ":crane-info-controls"));
         if (State.HasCounterweight && Api?.World != null)
         {
             Item? cwItem = Api.World.GetItem(new AssetLocation(State.CounterweightCode!));

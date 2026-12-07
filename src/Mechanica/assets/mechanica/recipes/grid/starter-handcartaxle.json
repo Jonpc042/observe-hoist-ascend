@@ -1,0 +1,14 @@
+{
+	"ingredientPattern": "S_S,PMP",
+	"ingredients": {
+		"S": { "type": "item", "code": "game:stick" },
+		"P": { "type": "item", "code": "game:plank-*" },
+		"M": { "type": "item", "code": "game:metalplate-{metal}" }
+	},
+	"allowedVariants": {
+		"metal": ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"]
+	},
+	"width": 3,
+	"height": 2,
+	"output": { "type": "item", "code": "constructionstarter-handcartaxle", "quantity": 1 }
+}

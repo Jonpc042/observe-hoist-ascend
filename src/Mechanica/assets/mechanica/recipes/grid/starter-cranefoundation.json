@@ -1,0 +1,14 @@
+{
+	"ingredientPattern": "FMF,P_P",
+	"ingredients": {
+		"F": { "type": "item", "code": "game:firewood", "quantity": 2 },
+		"M": { "type": "item", "code": "game:metalplate-{metal}" },
+		"P": { "type": "item", "code": "game:plank-*" }
+	},
+	"allowedVariants": {
+		"metal": ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"]
+	},
+	"width": 3,
+	"height": 2,
+	"output": { "type": "item", "code": "constructionstarter-cranefoundation", "quantity": 1 }
+}

@@ -1,5 +1,4 @@
 using System;
-using Mechanica.Blocks;
 using Mechanica.Core;
 using Mechanica.Entities;
 using Mechanica.Network;
@@ -10,8 +9,8 @@ namespace Mechanica.Client;
 
 /// <summary>
 /// Reads mounted operator movement from IMountableSeat.Controls (supporting remapped keybinds),
-/// Scroll Wheel trolley translation, and Right-Click latch/release on cranes (A/D swing, W=Down/S=Up,
-/// Scroll=Trolley, RMB=Latch/Release), plus matching W=Down/S=Up solo winch inside EntityHoistCage.
+/// Scroll Wheel trolley translation, and Right-Click latch/release on any ICraneHost
+/// (Timber Derrick Crane or Sailboat Davit Crane), plus matching W=Down/S=Up solo winch inside EntityHoistCage.
 /// </summary>
 public sealed class CraneInputHandler
 {
@@ -19,7 +18,7 @@ public sealed class CraneInputHandler
     private readonly CraneNetworkSystem network;
 
     private readonly CraneInputState lastSent = new();
-    private BlockEntityTimberCrane? lastMountedCrane;
+    private ICraneHost? lastMountedCrane;
     private EntityHoistCage? lastMountedCage;
     private sbyte lastSentClimbDir;
     private float pendingTrolleyScroll;
@@ -56,9 +55,14 @@ public sealed class CraneInputHandler
         }
     }
 
+    private ICraneHost? GetMountedCraneHost()
+    {
+        return CraneNetworkSystem.ResolveMountedCraneHost(capi.World?.Player?.Entity?.MountedOn);
+    }
+
     private void OnMouseWheelMove(MouseWheelEventArgs e)
     {
-        if (capi.World?.Player?.Entity?.MountedOn is not BlockEntityTimberCrane) return;
+        if (GetMountedCraneHost() == null) return;
         if (!capi.Input.MouseGrabbed || capi.IsGamePaused) return;
 
         float delta = Math.Abs(e.deltaPrecise) > 1e-4f ? e.deltaPrecise : e.delta;
@@ -69,9 +73,15 @@ public sealed class CraneInputHandler
         }
     }
 
+    private bool IsAltHeld()
+    {
+        return capi.Input.KeyboardKeyStateRaw[(int)GlKeys.AltLeft]
+            || capi.Input.KeyboardKeyStateRaw[(int)GlKeys.AltRight];
+    }
+
     private void OnInWorldAction(EnumEntityAction action, bool on, ref EnumHandling handled)
     {
-        if (capi.World?.Player?.Entity?.MountedOn is not BlockEntityTimberCrane) return;
+        if (GetMountedCraneHost() == null) return;
         if (!capi.Input.MouseGrabbed || capi.IsGamePaused) return;
 
         switch (action)
@@ -102,6 +112,11 @@ public sealed class CraneInputHandler
 
             case EnumEntityAction.RightMouseDown:
             case EnumEntityAction.InWorldRightMouseDown:
+                if (IsAltHeld())
+                {
+                    prevRightMouseDown = on;
+                    return;
+                }
                 if (on && !prevRightMouseDown)
                 {
                     latchQueued = true;
@@ -117,7 +132,7 @@ public sealed class CraneInputHandler
         IMountableSeat? mountedSeat = capi.World?.Player?.Entity?.MountedOn;
         HandleHoistCageTick(mountedSeat as EntityHoistCage);
 
-        BlockEntityTimberCrane? crane = mountedSeat as BlockEntityTimberCrane;
+        ICraneHost? crane = CraneNetworkSystem.ResolveMountedCraneHost(mountedSeat);
 
         if (crane == null)
         {
@@ -234,18 +249,22 @@ public sealed class CraneInputHandler
         pendingTrolleyScroll = 0f;
     }
 
-    private void SendPacket(BlockEntityTimberCrane crane, CraneInputState input, bool toggleLatch, float trolleyScrollDelta = 0f)
+    private void SendPacket(ICraneHost crane, CraneInputState input, bool toggleLatch, float trolleyScrollDelta = 0f)
     {
+        CraneHostId hostId = crane.HostId;
         network.SendControlToServer(new CraneControlPacket
         {
-            PosX = crane.Pos.X,
-            PosY = crane.Pos.InternalY,
-            PosZ = crane.Pos.Z,
+            PosX = crane.AnchorPos.X,
+            PosY = crane.AnchorPos.InternalY,
+            PosZ = crane.AnchorPos.Z,
             RotateDir = input.RotateDir,
             TrolleyDir = input.TrolleyDir,
             CableDir = input.CableDir,
             ToggleLatch = toggleLatch,
-            TrolleyScrollDelta = trolleyScrollDelta
+            TrolleyScrollDelta = trolleyScrollDelta,
+            HostKind = (byte)hostId.Kind,
+            HostEntityId = hostId.EntityId,
+            HostSlotIndex = hostId.SlotIndex
         });
     }
 }

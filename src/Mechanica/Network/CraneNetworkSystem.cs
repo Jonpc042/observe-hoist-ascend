@@ -1,19 +1,22 @@
 using System;
 using Mechanica.Blocks;
+using Mechanica.Client;
 using Mechanica.Core;
 using Mechanica.Entities;
 using Mechanica.Payload;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace Mechanica.Network;
 
 /// <summary>
 /// Manages the Protobuf channel synchronizing crane operator controls, hoist cage solo winch controls,
-/// and authoritative crane state.
+/// Hand Cart pulling/dolly actions, and authoritative crane/cart state.
 /// </summary>
 public sealed class CraneNetworkSystem
 {
@@ -31,7 +34,12 @@ public sealed class CraneNetworkSystem
                 .RegisterMessageType<CraneControlPacket>()
                 .RegisterMessageType<CraneStatePacket>()
                 .RegisterMessageType<HoistCageControlPacket>()
-                .SetMessageHandler<CraneStatePacket>(OnClientReceivedState);
+                .RegisterMessageType<HandCartPullPacket>()
+                .RegisterMessageType<HandCartDollyPacket>()
+                .RegisterMessageType<HandCartStatePacket>()
+                .RegisterMessageType<HandCartDisassemblePacket>()
+                .SetMessageHandler<CraneStatePacket>(OnClientReceivedState)
+                .SetMessageHandler<HandCartStatePacket>(OnClientReceivedHandCartState);
         }
         else if (api is ICoreServerAPI serverApi)
         {
@@ -40,8 +48,15 @@ public sealed class CraneNetworkSystem
                 .RegisterMessageType<CraneControlPacket>()
                 .RegisterMessageType<CraneStatePacket>()
                 .RegisterMessageType<HoistCageControlPacket>()
+                .RegisterMessageType<HandCartPullPacket>()
+                .RegisterMessageType<HandCartDollyPacket>()
+                .RegisterMessageType<HandCartStatePacket>()
+                .RegisterMessageType<HandCartDisassemblePacket>()
                 .SetMessageHandler<CraneControlPacket>(OnServerReceivedControl)
-                .SetMessageHandler<HoistCageControlPacket>(OnServerReceivedHoistControl);
+                .SetMessageHandler<HoistCageControlPacket>(OnServerReceivedHoistControl)
+                .SetMessageHandler<HandCartPullPacket>(OnServerReceivedHandCartPull)
+                .SetMessageHandler<HandCartDollyPacket>(OnServerReceivedHandCartDolly)
+                .SetMessageHandler<HandCartDisassemblePacket>(OnServerReceivedHandCartDisassemble);
         }
     }
 
@@ -55,11 +70,33 @@ public sealed class CraneNetworkSystem
         clientChannel?.SendPacket(packet);
     }
 
+    public void SendHandCartPullToServer(HandCartPullPacket packet)
+    {
+        clientChannel?.SendPacket(packet);
+    }
+
+    public void SendHandCartDollyToServer(HandCartDollyPacket packet)
+    {
+        clientChannel?.SendPacket(packet);
+    }
+
+    public void SendHandCartDisassembleToServer(HandCartDisassemblePacket packet)
+    {
+        clientChannel?.SendPacket(packet);
+    }
+
+    public void BroadcastHandCartState(HandCartStatePacket packet)
+    {
+        serverChannel?.BroadcastPacket(packet);
+    }
+
     public void BroadcastState(ICraneHost host)
     {
         if (serverChannel == null || sapi == null) return;
 
         CraneState state = host.State;
+        CraneHostId hostId = host.HostId;
+
         var packet = new CraneStatePacket
         {
             PosX = host.AnchorPos.X,
@@ -76,21 +113,77 @@ public sealed class CraneNetworkSystem
             CounterweightCode = state.CounterweightCode,
             LatchedEntityId = state.LatchedEntityId,
             LatchedEntityOriginalYaw = state.LatchedEntityOriginalYaw,
-            LatchedEntityPickupJibYaw = state.LatchedEntityPickupJibYaw
+            LatchedEntityPickupJibYaw = state.LatchedEntityPickupJibYaw,
+            HostKind = (byte)hostId.Kind,
+            HostEntityId = hostId.EntityId,
+            HostSlotIndex = hostId.SlotIndex
         };
 
         serverChannel.BroadcastPacket(packet);
+    }
+
+    public static ICraneHost? ResolveMountedCraneHost(IMountableSeat? seat)
+    {
+        if (seat == null) return null;
+        if (seat is ICraneHost direct) return direct;
+
+        Entity? onEntity = seat.MountSupplier?.OnEntity;
+        if (onEntity != null)
+        {
+            foreach (var bh in onEntity.SidedProperties.Behaviors)
+            {
+                if (bh is ISailboatDavitHostProvider provider)
+                {
+                    return provider.GetDavitHostForSeat(seat);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static ICraneHost? ResolveHostById(IWorldAccessor world, CraneHostId hostId)
+    {
+        if (hostId.Kind == CraneHostKind.Block)
+        {
+            return world.BlockAccessor?.GetBlockEntity(hostId.ToBlockPos()) as ICraneHost;
+        }
+
+        Entity? entity = world.GetEntityById(hostId.EntityId);
+        if (entity != null)
+        {
+            foreach (var bh in entity.SidedProperties.Behaviors)
+            {
+                if (bh is ISailboatDavitHostProvider provider)
+                {
+                    return provider.GetDavitHost(hostId.SlotIndex);
+                }
+            }
+        }
+
+        return null;
     }
 
     private void OnServerReceivedControl(IServerPlayer fromPlayer, CraneControlPacket packet)
     {
         if (sapi == null || fromPlayer.Entity == null) return;
 
-        if (fromPlayer.Entity.MountedOn is not BlockEntityTimberCrane crane) return;
+        ICraneHost? crane = ResolveMountedCraneHost(fromPlayer.Entity.MountedOn);
+        if (crane == null || crane.Controller != fromPlayer.Entity) return;
 
-        var targetPos = new BlockPos(packet.PosX, packet.PosY, packet.PosZ, crane.Pos.dimension);
-        if (!crane.Pos.Equals(targetPos) || crane.Passenger != fromPlayer.Entity)
+        CraneHostId packetHost = packet.HostKind == (byte)CraneHostKind.EntitySlot
+            ? CraneHostId.ForEntitySlot(packet.HostEntityId, packet.HostSlotIndex)
+            : CraneHostId.ForBlock(packet.PosX, packet.PosY, packet.PosZ, crane.AnchorPos.dimension);
+
+        if (crane.HostId != packetHost) return;
+
+        if (crane is SailboatDavitInstance davit && !davit.IsSailFurled)
         {
+            crane.ActiveInput.Reset();
+            if (packet.ToggleLatch || Math.Abs(packet.TrolleyScrollDelta) > 1e-4f || packet.RotateDir != 0 || packet.CableDir != 0)
+            {
+                fromPlayer.SendIngameError("davit-furl-sail", Lang.Get(ModConstants.ModId + ":davit-error-furl-sail"));
+            }
             return;
         }
 
@@ -130,14 +223,14 @@ public sealed class CraneNetworkSystem
                 return;
             }
 
-            BlockEntityTimberCrane? crane = cage.GetAttachedCrane();
+            ICraneHost? crane = cage.GetAttachedCraneHost();
             if (crane == null)
             {
                 cage.DetachFromCrane();
                 return;
             }
 
-            if (!crane.State.HasCounterweight)
+            if (!crane.IsCounterweighted)
             {
                 cage.SoloClimbDir = 0;
                 fromPlayer.SendIngameError("hoist-no-counterweight", Lang.Get(ModConstants.ModId + ":hoist-error-nocounterweight"));
@@ -148,16 +241,76 @@ public sealed class CraneNetworkSystem
         cage.SoloClimbDir = (sbyte)climbDir;
     }
 
+    private void OnServerReceivedHandCartPull(IServerPlayer fromPlayer, HandCartPullPacket packet)
+    {
+        if (sapi == null || fromPlayer.Entity == null) return;
+        if (sapi.World.GetEntityById(packet.CartEntityId) is not IHandCartController cart) return;
+
+        if (packet.Detach && cart.PullerEntityId == fromPlayer.Entity.EntityId)
+        {
+            cart.DetachPuller(true);
+        }
+    }
+
+    private void OnServerReceivedHandCartDolly(IServerPlayer fromPlayer, HandCartDollyPacket packet)
+    {
+        if (sapi == null || fromPlayer.Entity == null) return;
+        if (sapi.World.GetEntityById(packet.CartEntityId) is not IHandCartController cart) return;
+
+        bool isPuller = cart.PullerEntityId == fromPlayer.Entity.EntityId;
+        bool isParkedUnload = !packet.IsLoad
+            && cart.PullerEntityId == 0
+            && (cart as Entity)?.Pos.XYZ.DistanceTo(fromPlayer.Entity.Pos.XYZ) <= 4.5
+            && (fromPlayer.InventoryManager?.ActiveHotbarSlot?.Empty ?? true);
+
+        if (!isPuller && !isParkedUnload) return;
+
+        int dim = fromPlayer.Entity.Pos.Dimension;
+        var blockPos = packet.HasBlockTarget ? new BlockPos(packet.TargetX, packet.TargetY, packet.TargetZ, dim) : null;
+        if (!cart.TryDollyAction(fromPlayer, packet.IsLoad, packet.HasBlockTarget, blockPos, packet.TargetEntityId, out string? errorCode)
+            && !string.IsNullOrEmpty(errorCode))
+        {
+            fromPlayer.SendIngameError(errorCode, Lang.Get(ModConstants.ModId + ":" + errorCode));
+        }
+    }
+
+    private void OnServerReceivedHandCartDisassemble(IServerPlayer fromPlayer, HandCartDisassemblePacket packet)
+    {
+        if (sapi == null || fromPlayer.Entity == null) return;
+        if (!(fromPlayer.InventoryManager?.ActiveHotbarSlot?.Empty ?? true)) return;
+
+        Entity? entity = sapi.World.GetEntityById(packet.EntityId);
+        if (entity == null || !entity.Alive) return;
+        if (entity.Pos.XYZ.DistanceTo(fromPlayer.Entity.Pos.XYZ) > 5.0) return;
+
+        if (entity is EntityHandCart cart)
+        {
+            if (!cart.TryRevertToConstructionStage(fromPlayer.Entity, out _, out string? errorCode) && !string.IsNullOrEmpty(errorCode))
+            {
+                fromPlayer.SendIngameError(errorCode, Lang.Get(ModConstants.ModId + ":" + errorCode));
+            }
+        }
+        else if (entity is EntityMechanicaConstruction site && site.IsHandCartConstruction)
+        {
+            if (!site.TryRevertOneStage(fromPlayer.Entity, out string? errorCode) && !string.IsNullOrEmpty(errorCode))
+            {
+                fromPlayer.SendIngameError(errorCode, Lang.Get(ModConstants.ModId + ":" + errorCode));
+            }
+        }
+    }
+
+    private void OnClientReceivedHandCartState(HandCartStatePacket packet)
+    {
+        if (capi?.World == null) return;
+        if (capi.World.GetEntityById(packet.CartEntityId) is IHandCartController cart)
+        {
+            cart.ApplyClientSync(packet.PullerEntityId, packet.WheelRotationRad);
+        }
+    }
+
     private void OnClientReceivedState(CraneStatePacket packet)
     {
-        if (capi?.World?.BlockAccessor == null) return;
-
-        int dim = capi.World.Player?.Entity?.Pos?.Dimension ?? 0;
-        var pos = new BlockPos(packet.PosX, packet.PosY, packet.PosZ, dim);
-        if (capi.World.BlockAccessor.GetBlockEntity(pos) is not BlockEntityTimberCrane crane)
-        {
-            return;
-        }
+        if (capi?.World == null) return;
 
         CranePayloadData? payload = null;
         if (packet.HasPayload && !string.IsNullOrEmpty(packet.PayloadBlockCode))
@@ -171,6 +324,39 @@ public sealed class CraneNetworkSystem
             };
         }
 
+        if (packet.HostKind == (byte)CraneHostKind.EntitySlot)
+        {
+            Entity? boat = capi.World.GetEntityById(packet.HostEntityId);
+            if (boat == null) return;
+
+            foreach (var bh in boat.SidedProperties.Behaviors)
+            {
+                if (bh is ISailboatDavitClientReceiver receiver)
+                {
+                    receiver.ApplyDavitServerState(
+                        packet.HostSlotIndex,
+                        packet.Yaw,
+                        packet.TrolleyOffset,
+                        packet.CableDepth,
+                        payload,
+                        packet.CounterweightCode,
+                        packet.LatchedEntityId,
+                        packet.LatchedEntityOriginalYaw,
+                        packet.LatchedEntityPickupJibYaw);
+                    return;
+                }
+            }
+            return;
+        }
+
+        if (capi.World.BlockAccessor == null) return;
+        int dim = capi.World.Player?.Entity?.Pos?.Dimension ?? 0;
+        var pos = new BlockPos(packet.PosX, packet.PosY, packet.PosZ, dim);
+        if (capi.World.BlockAccessor.GetBlockEntity(pos) is not BlockEntityTimberCrane crane)
+        {
+            return;
+        }
+
         crane.ApplyServerState(
             packet.Yaw,
             packet.TrolleyOffset,
@@ -181,4 +367,21 @@ public sealed class CraneNetworkSystem
             packet.LatchedEntityOriginalYaw,
             packet.LatchedEntityPickupJibYaw);
     }
+}
+
+/// <summary>
+/// Client-side receiver interface implemented by EntityBehaviorSailboatDavit.
+/// </summary>
+public interface ISailboatDavitClientReceiver
+{
+    void ApplyDavitServerState(
+        int slotIndex,
+        float yaw,
+        float trolleyOffset,
+        float cableDepth,
+        CranePayloadData? payload,
+        string? counterweightCode,
+        long latchedEntityId,
+        float latchedEntityOrigYaw,
+        float latchedEntityPickupJibYaw);
 }

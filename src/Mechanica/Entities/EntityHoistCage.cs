@@ -35,7 +35,6 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
 
     private long mountedByEntityId;
     private string? mountedByPlayerUid;
-    private int dismantleHits;
     private long lastDismantleHitMs;
     private float serverBellAccum;
     private float leakAlertCooldown;
@@ -50,11 +49,12 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
 
     public bool IsAttachedToCrane => WatchedAttributes.GetBool("craneAttached", false);
 
-    public BlockPos AttachedCranePos => new(
-        WatchedAttributes.GetInt("craneX", 0),
-        WatchedAttributes.GetInt("craneY", 0),
-        WatchedAttributes.GetInt("craneZ", 0),
-        WatchedAttributes.GetInt("craneDim", 0));
+    public CraneHostId AttachedCraneHost => new CraneHostId[]
+    {
+        CraneHostId.FromTreeAttributes(WatchedAttributes)
+    }[0];
+
+    public BlockPos AttachedCranePos => AttachedCraneHost.ToBlockPos();
 
     public override bool ApplyGravity => false;
     public override bool IsInteractable => true;
@@ -133,23 +133,52 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
 
     public BlockEntityTimberCrane? GetAttachedCrane()
     {
-        if (!IsAttachedToCrane || World?.BlockAccessor == null) return null;
-        return World.BlockAccessor.GetBlockEntity(AttachedCranePos) as BlockEntityTimberCrane;
+        return GetAttachedCraneHost() as BlockEntityTimberCrane;
+    }
+
+    public ICraneHost? GetAttachedCraneHost()
+    {
+        if (!IsAttachedToCrane || World == null) return null;
+        CraneHostId hostId = AttachedCraneHost;
+        if (hostId.Kind == CraneHostKind.Block && World.BlockAccessor != null)
+        {
+            return World.BlockAccessor.GetBlockEntity(hostId.ToBlockPos()) as ICraneHost;
+        }
+        if (hostId.Kind == CraneHostKind.EntitySlot)
+        {
+            Entity? boat = World.GetEntityById(hostId.EntityId);
+            if (boat != null)
+            {
+                foreach (var bh in boat.SidedProperties.Behaviors)
+                {
+                    if (bh is ISailboatDavitHostProvider provider)
+                    {
+                        return provider.GetDavitHost(hostId.SlotIndex);
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     public void AttachToCrane(BlockPos cranePos)
     {
+        AttachToCrane(CraneHostId.ForBlock(cranePos));
+    }
+
+    public void AttachToCrane(CraneHostId hostId)
+    {
         WatchedAttributes.SetBool("craneAttached", true);
-        WatchedAttributes.SetInt("craneX", cranePos.X);
-        WatchedAttributes.SetInt("craneY", cranePos.InternalY);
-        WatchedAttributes.SetInt("craneZ", cranePos.Z);
-        WatchedAttributes.SetInt("craneDim", cranePos.dimension);
+        hostId.ToTreeAttributes(WatchedAttributes);
         SoloClimbDir = 0;
     }
 
     public void DetachFromCrane()
     {
         WatchedAttributes.SetBool("craneAttached", false);
+        WatchedAttributes.SetInt("craneHostKind", (int)CraneHostKind.Block);
+        WatchedAttributes.SetLong("craneEntityId", 0);
+        WatchedAttributes.SetInt("craneSlotIndex", -1);
         SoloClimbDir = 0;
     }
 
@@ -436,6 +465,19 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
         {
             if (TryInspectPitchGlue(World, itemslot, out bool isHot))
             {
+                if (IsAttachedToCrane)
+                {
+                    if (byEntity is EntityPlayer epSusp && epSusp.Player is IServerPlayer spSusp)
+                    {
+                        spSusp.SendIngameError("hoist-attached-caulk", Lang.Get(ModConstants.ModId + ":hoist-error-attached-break"));
+                    }
+                    else if (World.Api is ICoreClientAPI capiSusp)
+                    {
+                        capiSusp.TriggerIngameError(this, "hoist-attached-caulk", Lang.Get(ModConstants.ModId + ":hoist-error-attached-break"));
+                    }
+                    return;
+                }
+
                 if (!isHot)
                 {
                     if (byEntity is EntityPlayer epCold && epCold.Player is IServerPlayer spCold)
@@ -457,7 +499,16 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
             }
         }
 
-        if (byEntity.MountedOn == null && CanMount(byEntity))
+        if (byEntity.Controls.ShiftKey && (itemslot == null || itemslot.Empty))
+        {
+            if (!IsDivingBell)
+            {
+                TryQuickLosslessDisassemble(byEntity);
+            }
+            return;
+        }
+
+        if (byEntity.MountedOn != this && CanMount(byEntity))
         {
             bool mounted = byEntity.TryMount(this);
             if (!mounted && World.Api is ICoreClientAPI capi)
@@ -543,7 +594,7 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
     /// </summary>
     public bool ApplyPitchSeal(EntityAgent byEntity, ItemSlot slot)
     {
-        if (World == null || World.Side != EnumAppSide.Server || !IsDivingBell || AirState.IsSealed)
+        if (World == null || World.Side != EnumAppSide.Server || !IsDivingBell || AirState.IsSealed || IsAttachedToCrane)
         {
             return false;
         }
@@ -682,28 +733,70 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
 
         if (isCreative)
         {
-            GetAttachedCrane()?.ClearLatchedEntity(EntityId);
+            GetAttachedCraneHost()?.ClearLatchedEntity(EntityId);
             DetachFromCrane();
             Die(EnumDespawnReason.Removed);
             return true;
         }
 
-        dismantleHits++;
-        if (dismantleHits >= 3)
+        if (World.Side == EnumAppSide.Server)
         {
-            Item? item = World.GetItem(Code);
-            if (item != null)
-            {
-                World.SpawnItemEntity(new ItemStack(item), Pos.XYZ);
-            }
-
-            GetAttachedCrane()?.ClearLatchedEntity(EntityId);
-            DetachFromCrane();
-            Die(EnumDespawnReason.Removed);
-            return true;
+            string hintKey = IsDivingBell ? "hoist-error-use-saw" : "hoist-error-use-shift-rmb";
+            (player as IServerPlayer)?.SendIngameError(hintKey, Lang.Get(ModConstants.ModId + ":" + hintKey));
         }
 
         return false;
+    }
+
+    public bool TryQuickLosslessDisassemble(EntityAgent byEntity)
+    {
+        if (World == null || !Alive || IsDivingBell || byEntity is not EntityPlayer byPlayer) return false;
+        IPlayer? player = byPlayer.Player;
+
+        if (player != null && !World.Claims.TryAccess(player, Pos.AsBlockPos, EnumBlockAccessFlags.BuildOrBreak))
+        {
+            return false;
+        }
+
+        if (AnyMounted())
+        {
+            if (World.Side == EnumAppSide.Server)
+            {
+                (player as IServerPlayer)?.SendIngameError("hoist-occupied-break", Lang.Get(ModConstants.ModId + ":hoist-error-occupied-break"));
+            }
+            return false;
+        }
+
+        if (IsAttachedToCrane)
+        {
+            if (World.Side == EnumAppSide.Server)
+            {
+                (player as IServerPlayer)?.SendIngameError("hoist-attached-break", Lang.Get(ModConstants.ModId + ":hoist-error-attached-break"));
+            }
+            return false;
+        }
+
+        if (World.Side != EnumAppSide.Server) return true;
+
+        if (player?.WorldData?.CurrentGameMode != EnumGameMode.Creative)
+        {
+            string? metalCode = Attributes.GetString("mechanicaMetalPlate");
+            var drops = ConstructionRules.GetFinishedElevatorLosslessDrops(metalCode);
+            foreach (var (code, isBlock, qty) in drops)
+            {
+                CollectibleObject? coll = isBlock ? World.GetBlock(new AssetLocation(code)) : World.GetItem(new AssetLocation(code));
+                if (coll == null) continue;
+                var stack = new ItemStack(coll, qty);
+                if (!byEntity.TryGiveItemStack(stack))
+                {
+                    World.SpawnItemEntity(stack, Pos.XYZ);
+                }
+            }
+        }
+
+        World.PlaySoundAt(SoundWoodHit, this, null, true, 12f, 0.9f);
+        Die(EnumDespawnReason.Removed);
+        return true;
     }
 
     private void OnSeatControls(EnumEntityAction action, bool on, ref EnumHandling handled)
@@ -912,7 +1005,7 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
         MountedBy?.TryUnmount();
         if (World?.Side == EnumAppSide.Server && IsAttachedToCrane)
         {
-            GetAttachedCrane()?.ClearLatchedEntity(EntityId);
+            GetAttachedCraneHost()?.ClearLatchedEntity(EntityId);
         }
         base.OnEntityDespawn(despawn);
     }
@@ -1016,16 +1109,27 @@ public class EntityHoistCage : Entity, IMountable, IMountableSeat
             });
         }
 
-        if (!AnyMounted())
+        if (!AnyMounted() && !IsAttachedToCrane)
         {
             list.Add(new WorldInteraction
             {
-                ActionLangCode = ModConstants.ModId + ":entityhelp-hoist-dismantle",
-                MouseButton = EnumMouseButton.Left
+                ActionLangCode = IsDivingBell
+                    ? ModConstants.ModId + ":entityhelp-divingbell-saw"
+                    : ModConstants.ModId + ":entityhelp-elevator-disassemble",
+                HotKeyCode = IsDivingBell ? null : "sneak",
+                RequireFreeHand = !IsDivingBell,
+                MouseButton = EnumMouseButton.Right
             });
         }
 
         return list.ToArray();
+    }
+
+    public void RestoreAirState(ITreeAttribute attrs)
+    {
+        if (!IsDivingBell || attrs == null) return;
+        AirState.FromTreeAttributes(attrs);
+        SyncBellWatchedAttributes(IsBellSubmerged());
     }
 
     private void SyncBellWatchedAttributes(bool isSubmerged)

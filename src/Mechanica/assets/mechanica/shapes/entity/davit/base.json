@@ -1,0 +1,38 @@
+{
+	"editor": { "allAngles": false, "entityTextureMode": false },
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oakdark": "game:block/wood/oak-dark",
+		"bronze": "game:block/metal/anvil/bismuthbronze"
+	},
+	"elements": [
+		{
+			"name": "DavitSocketBase",
+			"from": [ 2.0, 0.0, 2.0 ],
+			"to": [ 14.0, 3.0, 14.0 ],
+			"faces": {
+				"north": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"east": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"west": { "texture": "#oakdark", "uv": [ 2.0, 13.0, 14.0, 16.0 ] },
+				"up": { "texture": "#oakdark", "uv": [ 2.0, 2.0, 14.0, 14.0 ] },
+				"down": { "texture": "#oakdark", "uv": [ 2.0, 2.0, 14.0, 14.0 ] }
+			},
+			"children": [
+				{
+					"name": "DavitBronzeCollar",
+					"from": [ 3.0, 3.0, 3.0 ],
+					"to": [ 9.0, 6.0, 9.0 ],
+					"faces": {
+						"north": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+						"east": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+						"south": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+						"west": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 3.0 ] },
+						"up": { "texture": "#bronze", "uv": [ 0.0, 0.0, 6.0, 6.0 ] }
+					}
+				}
+			]
+		}
+	]
+}

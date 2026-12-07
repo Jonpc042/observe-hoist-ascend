@@ -1,0 +1,14 @@
+{
+    "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+    "type": "Code",
+    "modid": "cargofix",
+    "name": "Cargo Fix",
+    "authors": [
+        "jonpc"
+    ],
+    "description": "Standalone vanilla fixes for containers stowed in sailboat cargo slots (control collisions, bulk transfers, hover hints, and open-crate contents rendering).",
+    "version": "0.1.0-dev",
+    "dependencies": {
+        "game": "1.22.7"
+    }
+}

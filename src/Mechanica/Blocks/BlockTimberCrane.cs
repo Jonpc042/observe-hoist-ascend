@@ -30,7 +30,7 @@ public class BlockTimberCrane : Block
                 return beCrane.TryRemoveCounterweight(byPlayer);
             }
 
-            if (!byPlayer.Entity.Controls.Sneak && byPlayer.Entity.MountedOn == null && beCrane.CanMount(byPlayer.Entity))
+            if (!byPlayer.Entity.Controls.Sneak && byPlayer.Entity.MountedOn != beCrane && beCrane.CanMount(byPlayer.Entity))
             {
                 bool mounted = byPlayer.Entity.TryMount(beCrane);
                 if (!mounted && world.Api is ICoreClientAPI capi)
@@ -48,6 +48,32 @@ public class BlockTimberCrane : Block
     {
         AssetLocation? code = slot?.Itemstack?.Collectible?.Code;
         return code != null && code.Domain == "game" && code.PathStartsWith("anchor-");
+    }
+
+    public override ItemStack[] GetDrops(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1)
+    {
+        if (byPlayer?.WorldData?.CurrentGameMode == EnumGameMode.Creative)
+        {
+            return System.Array.Empty<ItemStack>();
+        }
+
+        string? metalCode = null;
+        if (world.BlockAccessor.GetBlockEntity(pos) is BlockEntityTimberCrane be)
+        {
+            metalCode = be.MetalPlateCode;
+        }
+
+        var specs = Core.ConstructionRules.GetFinishedTimberCraneDrops(metalCode, null);
+        var drops = new System.Collections.Generic.List<ItemStack>(specs.Count);
+        foreach (var (code, isBlock, qty) in specs)
+        {
+            CollectibleObject? coll = isBlock ? world.GetBlock(new AssetLocation(code)) : world.GetItem(new AssetLocation(code));
+            if (coll != null)
+            {
+                drops.Add(new ItemStack(coll, qty));
+            }
+        }
+        return drops.ToArray();
     }
 
     public override WorldInteraction[] GetPlacedBlockInteractionHelp(

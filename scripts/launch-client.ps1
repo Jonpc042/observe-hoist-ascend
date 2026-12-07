@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("all", "naturalia", "mechanica", "interop")]
+    [ValidateSet("all", "naturalia", "cargofix", "mechanica", "mechanica-with-cargofix", "interop")]
     [string]$Profile = "all",
     [switch]$SkipBuild
 )
@@ -30,7 +30,9 @@ New-Item -ItemType Directory -Path $StageRoot -Force | Out-Null
 
 $ModsToStage = switch ($Profile) {
     "naturalia" { @(@("Naturalia", "naturalia")) }
+    "cargofix" { @(@("CargoFix", "cargofix")) }
     "mechanica" { @(@("Mechanica", "mechanica")) }
+    "mechanica-with-cargofix" { @(@("CargoFix", "cargofix"), @("Mechanica", "mechanica")) }
     "interop" { @(@("Naturalia", "naturalia"), @("Mechanica", "mechanica")) }
     default { @(@("Naturalia", "naturalia"), @("Mechanica", "mechanica"), @("Astronautica", "astronautica")) }
 }

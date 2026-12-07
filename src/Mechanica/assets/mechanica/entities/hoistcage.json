@@ -6,6 +6,17 @@
 	"variantgroups": [
 		{ "code": "type", "states": ["elevator", "divingbell"] }
 	],
+	"attributesByType": {
+		"*-divingbell": {
+			"deconstructible": true,
+			"deconstructDrops": [
+				{ "type": "item", "code": "game:metalplate-lead", "quantity": 2 },
+				{ "type": "item", "code": "game:metalplate-bismuthbronze", "quantity": 2 },
+				{ "type": "item", "code": "game:plank-oak", "quantity": 7 },
+				{ "type": "item", "code": "game:rope", "quantity": 2 }
+			]
+		}
+	},
 	"hitboxSize": { "x": 1.1, "y": 2.25 },
 	"eyeHeight": 1.65,
 	"client": {

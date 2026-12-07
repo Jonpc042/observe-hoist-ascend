@@ -1,0 +1,10 @@
+{
+	"ingredientPattern": "P_P,L_L",
+	"ingredients": {
+		"P": { "type": "item", "code": "game:plank-*", "quantity": 2 },
+		"L": { "type": "item", "code": "game:metalplate-lead" }
+	},
+	"width": 3,
+	"height": 2,
+	"output": { "type": "item", "code": "constructionstarter-bellframe", "quantity": 1 }
+}

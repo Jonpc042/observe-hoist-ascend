@@ -1,0 +1,38 @@
+[
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/5/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/5/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/6/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/6/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/7/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/7/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/8/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/8/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/9/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/9/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/10/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/10/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/11/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/11/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/12/forCategoryCodes/-", "value": "hoistcage", "file": "game:entities/nonliving/boat-sailed.json" },
+	{ "op": "add", "path": "/behaviorConfigs/rideableaccessories/wearableSlots/12/forCategoryCodes/-", "value": "davit", "file": "game:entities/nonliving/boat-sailed.json" },
+
+	{
+		"op": "add",
+		"path": "/client/behaviors/5",
+		"value": { "code": "mechanica:sailboatdavit" },
+		"file": "game:entities/nonliving/boat-sailed.json"
+	},
+	{
+		"op": "add",
+		"path": "/server/behaviors/3",
+		"value": { "code": "mechanica:sailboatdavit" },
+		"file": "game:entities/nonliving/boat-sailed.json"
+	}
+]

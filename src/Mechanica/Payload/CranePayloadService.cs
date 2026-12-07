@@ -1,8 +1,7 @@
-using System;
+using Mechanica.Cargo;
 using Mechanica.Core;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
-using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -11,7 +10,7 @@ namespace Mechanica.Payload;
 
 /// <summary>
 /// Server-authoritative service for validating, capturing, and losslessly placing
-/// single-block vanilla containers lifted by a crane.
+/// Placed Container Cargo via CargoRegistry and CargoPerishService.
 /// </summary>
 public static class CranePayloadService
 {
@@ -23,10 +22,6 @@ public static class CranePayloadService
     public const string ErrorNoSupport = "crane-error-nosupport";
     public const string ErrorInvalidPayload = "crane-error-invalidpayload";
 
-    /// <summary>
-    /// Checks whether a block and its BlockEntity belong to the Milestone 1 single-block container allowlist.
-    /// Explicitly excludes trunks (double chests) and any multiblock structures.
-    /// </summary>
     public static bool IsSupportedContainer(Block? block, BlockEntity? be, out string? rejectCode)
     {
         rejectCode = null;
@@ -45,15 +40,7 @@ public static class CranePayloadService
             return false;
         }
 
-        bool isAllowedBlock = block is BlockGenericTypedContainer
-            || block is BlockCrate
-            || block is BlockBarrel;
-
-        bool isAllowedEntity = be is BlockEntityGenericTypedContainer
-            || be is BlockEntityCrate
-            || be is BlockEntityBarrel;
-
-        if (!isAllowedBlock || !isAllowedEntity)
+        if (CargoRegistry.FindBlockAdapter(block, be) == null)
         {
             rejectCode = ErrorUnsupported;
             return false;
@@ -62,10 +49,6 @@ public static class CranePayloadService
         return true;
     }
 
-    /// <summary>
-    /// Resolves the candidate block position to pick up near <paramref name="hookCell"/>
-    /// (checking <paramref name="hookCell"/> first, then one block below).
-    /// </summary>
     public static BlockPos? FindPickupTarget(IWorldAccessor world, BlockPos hookCell)
     {
         IBlockAccessor ba = world.BlockAccessor;
@@ -83,11 +66,6 @@ public static class CranePayloadService
         return null;
     }
 
-    /// <summary>
-    /// Resolves the target grid cell for releasing <paramref name="payloadBlock"/> near <paramref name="payloadCell"/>.
-    /// Checks <paramref name="payloadCell"/>, then 1 block down (for hovering just above a surface),
-    /// then 1 block up (if the container bottom dipped slightly into the floor block).
-    /// </summary>
     public static BlockPos ResolvePlacementTarget(IWorldAccessor world, BlockPos payloadCell, Block payloadBlock)
     {
         if (CanPlaceWithSupport(world, payloadCell, payloadBlock))
@@ -110,6 +88,45 @@ public static class CranePayloadService
         return payloadCell.Copy();
     }
 
+    public static bool CanPlaceAt(
+        IWorldAccessor world,
+        IServerPlayer? player,
+        BlockPos targetPos,
+        Block payloadBlock,
+        out string? errorCode)
+    {
+        errorCode = null;
+        IBlockAccessor ba = world.BlockAccessor;
+
+        if (!ba.IsValidPos(targetPos) || targetPos.Y <= 0)
+        {
+            errorCode = ErrorObstructed;
+            return false;
+        }
+
+        if (player != null && !world.Claims.TryAccess(player, targetPos, EnumBlockAccessFlags.BuildOrBreak))
+        {
+            errorCode = ErrorClaim;
+            return false;
+        }
+
+        Block existing = ba.GetBlock(targetPos);
+        if (!existing.IsReplacableBy(payloadBlock))
+        {
+            errorCode = ErrorObstructed;
+            return false;
+        }
+
+        BlockPos supportPos = targetPos.DownCopy();
+        if (!ba.IsValidPos(supportPos) || !ba.GetBlock(supportPos).SideSolid[BlockFacing.UP.Index])
+        {
+            errorCode = ErrorNoSupport;
+            return false;
+        }
+
+        return true;
+    }
+
     private static bool CanPlaceWithSupport(IWorldAccessor world, BlockPos candidate, Block payloadBlock)
     {
         IBlockAccessor ba = world.BlockAccessor;
@@ -121,10 +138,6 @@ public static class CranePayloadService
         return ba.GetBlock(supportPos).SideSolid[BlockFacing.UP.Index];
     }
 
-    /// <summary>
-    /// Captures a supported single-block container from <paramref name="pos"/> into <paramref name="payload"/>
-    /// and removes the world block without dropping its contents.
-    /// </summary>
     public static bool TryPickUp(
         IWorldAccessor world,
         ICoreServerAPI sapi,
@@ -158,38 +171,33 @@ public static class CranePayloadService
             return false;
         }
 
-        // Prevent co-op duplication by closing any open inventories before removal.
+        ICargoAdapter? adapter = CargoRegistry.FindBlockAdapter(block, be);
+        if (adapter == null || be == null)
+        {
+            errorCode = ErrorUnsupported;
+            return false;
+        }
+
         if (be is IBlockEntityContainer containerEntity)
         {
             CloseOpenInventories(world, sapi, pos, containerEntity.Inventory);
         }
 
-        var tree = new TreeAttribute();
-        be!.ToTreeAttributes(tree);
+        // Flush transitionable states at source room/cellar rate right before lifting.
+        CargoPerishService.FlushBlockEntityTransitions(world, be);
 
-        // Preserve blockCode for BlockEntityCrate / generic containers that inspect it on restore.
-        string fullCode = block.Code.ToString();
-        tree.SetString("blockCode", fullCode);
-        tree.SetString("forBlockCode", fullCode);
-
-        payload = new CranePayloadData
+        payload = adapter.CaptureFromWorld(world, pos, block, be, pickupJibYaw);
+        if (payload == null)
         {
-            BlockCode = fullCode,
-            AttributesBytes = tree.ToBytes(),
-            OriginalMeshAngle = tree.GetFloat("meshAngle", 0f),
-            PickupJibYaw = CraneKinematics.NormalizeYaw(pickupJibYaw)
-        };
+            errorCode = ErrorInvalidPayload;
+            return false;
+        }
 
-        // SetBlock(0, pos) invokes OnBlockRemoved (not OnBlockBroken), avoiding item drops.
         ba.SetBlock(0, pos);
         ba.TriggerNeighbourBlockUpdate(pos);
         return true;
     }
 
-    /// <summary>
-    /// Validates support and claims, places <paramref name="payload"/> at <paramref name="targetPos"/>,
-    /// restores all attributes/contents, and rotates orientation by the jib's yaw delta snapped to 90 degrees.
-    /// </summary>
     public static bool TryPlace(
         IWorldAccessor world,
         ICoreServerAPI sapi,
@@ -202,12 +210,6 @@ public static class CranePayloadService
         errorCode = null;
         IBlockAccessor ba = world.BlockAccessor;
 
-        if (!ba.IsValidPos(targetPos) || targetPos.Y <= 0)
-        {
-            errorCode = ErrorObstructed;
-            return false;
-        }
-
         Block? payloadBlock = world.GetBlock(new AssetLocation(payload.BlockCode));
         if (payloadBlock == null || payloadBlock.Id == 0)
         {
@@ -215,30 +217,15 @@ public static class CranePayloadService
             return false;
         }
 
-        if (player != null && !world.Claims.TryAccess(player, targetPos, EnumBlockAccessFlags.BuildOrBreak))
+        if (!CanPlaceAt(world, player, targetPos, payloadBlock, out errorCode))
         {
-            errorCode = ErrorClaim;
             return false;
         }
 
-        Block existing = ba.GetBlock(targetPos);
-        if (!existing.IsReplacableBy(payloadBlock))
+        ICargoAdapter? adapter = CargoRegistry.FindBlockAdapter(payloadBlock, null);
+        if (adapter == null)
         {
-            errorCode = ErrorObstructed;
-            return false;
-        }
-
-        BlockPos supportPos = targetPos.DownCopy();
-        if (!ba.IsValidPos(supportPos))
-        {
-            errorCode = ErrorNoSupport;
-            return false;
-        }
-
-        Block supportBlock = ba.GetBlock(supportPos);
-        if (!supportBlock.SideSolid[BlockFacing.UP.Index])
-        {
-            errorCode = ErrorNoSupport;
+            errorCode = ErrorInvalidPayload;
             return false;
         }
 
@@ -247,35 +234,18 @@ public static class CranePayloadService
         BlockEntity? placedBe = ba.GetBlockEntity(targetPos);
         if (placedBe == null)
         {
-            // Fallback rollback if BlockEntity failed to spawn.
             ba.SetBlock(0, targetPos);
             errorCode = ErrorInvalidPayload;
             return false;
         }
 
-        TreeAttribute restored = TreeAttribute.CreateFromBytes(payload.AttributesBytes);
-        restored.SetInt("posx", targetPos.X);
-        restored.SetInt("posy", targetPos.InternalY);
-        restored.SetInt("posz", targetPos.Z);
-        restored.SetString("blockCode", payload.BlockCode);
-        restored.SetString("forBlockCode", payload.BlockCode);
-
-        if (placedBe is BlockEntityGenericTypedContainer || placedBe is BlockEntityCrate)
+        if (!adapter.RestoreToWorld(world, sapi, targetPos, payloadBlock, placedBe, payload, jibYaw))
         {
-            float placedAngle = CraneKinematics.ComputePlacedPayloadYaw(
-                payload.OriginalMeshAngle,
-                payload.PickupJibYaw,
-                jibYaw);
-            restored.SetFloat("meshAngle", placedAngle);
+            ba.SetBlock(0, targetPos);
+            errorCode = ErrorInvalidPayload;
+            return false;
         }
 
-        placedBe.FromTreeAttributes(restored, world);
-        if (placedBe is BlockEntityContainer containerEntity && containerEntity.Inventory != null)
-        {
-            containerEntity.Inventory.Pos = targetPos.Copy();
-        }
-
-        placedBe.MarkDirty(true);
         ba.TriggerNeighbourBlockUpdate(targetPos);
         return true;
     }
@@ -300,5 +270,10 @@ public static class CranePayloadService
                 sapi.Network.SendBlockEntityPacket(serverPlayer, pos, (int)EnumBlockEntityPacketId.Close, null);
             }
         }
+    }
+
+    public static void DropOrSpawnFailedPayload(IWorldAccessor world, Vec3d pos, CranePayloadData payload)
+    {
+        CargoTransferService.EjectSuspendedPayload(world, pos, payload);
     }
 }

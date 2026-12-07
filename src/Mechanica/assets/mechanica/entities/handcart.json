@@ -1,0 +1,72 @@
+{
+	"code": "handcart",
+	"class": "Mechanica.HandCart",
+	"tags": ["inanimate", "vehicle"],
+	"weight": 120,
+	"hitboxSize": { "x": 1.18, "y": 1.15 },
+	"attributes": {
+		"shouldSwivelFromMotion": false
+	},
+	"behaviorConfigs": {
+		"attachable": {
+			"dropContentsOnDeath": true,
+			"wearableSlots": [
+				{
+					"code": "Cart Cargo",
+					"forCategoryCodes": ["chest", "crate", "basket", "barrel", "hoistcage"],
+					"attachmentPointCode": "CargoAP",
+					"stepParentTo": {
+						"": { "elementName": "CargoSP" }
+					},
+					"emptyInteractPassThrough": true
+				},
+				{
+					"code": "Cart Handles",
+					"forCategoryCodes": [],
+					"attachmentPointCode": "HandlesAP",
+					"emptyInteractPassThrough": true
+				}
+			]
+		},
+		"selectionboxes": {
+			"selectionBoxes": ["CargoAP", "HandlesAP"]
+		}
+	},
+	"client": {
+		"size": 1,
+		"renderer": "Shape",
+		"shape": { "base": "entity/handcart/handcart" },
+		"animations": [
+			{
+				"code": "roll",
+				"animation": "roll",
+				"animationSpeed": 0,
+				"weight": 1,
+				"blendMode": "AddAverage"
+			},
+			{
+				"code": "pulled",
+				"animation": "pulled",
+				"animationSpeed": 1,
+				"easeInSpeed": 6,
+				"easeOutSpeed": 6,
+				"weight": 1,
+				"blendMode": "AddAverage"
+			}
+		],
+		"behaviors": [
+			{ "code": "repulseagents", "movable": false },
+			{ "code": "interpolateposition" },
+			{ "code": "selectionboxes" },
+			{ "code": "attachable" }
+		]
+	},
+	"server": {
+		"behaviors": [
+			{ "code": "repulseagents", "movable": false },
+			{ "code": "selectionboxes" },
+			{ "code": "attachable" }
+		]
+	},
+	"sounds": {}
+}

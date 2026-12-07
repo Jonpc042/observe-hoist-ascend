@@ -2,11 +2,16 @@
 
 ## 1. Project Identity & Scope
 - **Trilogy Vision & North Star:** [docs/trilogy-vision.md](./docs/trilogy-vision.md) (Jules Verne / "lite Jonaspunk" trilogy for *Vintage Story*).
-- **Three-Mod Architecture (`ObserveHoistAscend.sln`):**
+- **Four-Mod Solution (`ObserveHoistAscend.sln`):**
   1. **`Naturalia`** (`modid: naturalia`, `src/Naturalia/`) — **Standalone** field science, optics, physical recording media (wax tablets, notebooks/sketchbooks, Jonas Data Cylinders), clay assaying cupels, telescopes, and atmospheric/field telemetry. Depends only on `game: 1.22.7`.
-  2. **`Mechanica`** (`modid: mechanica`, `src/Mechanica/`) — **Standalone** mechanical engineering, cranes, elevator cages, diving bells, hand carts, drilling rigs, and pressurized air systems. Depends only on `game: 1.22.7`.
-  3. **`Astronautica`** (`modid: astronautica`, `src/Astronautica/`) — **Capstone** rocketry and lunar spaceflight mod (`dependencies: { "game": "1.22.7", "naturalia": "0.1.0-dev", "mechanica": "0.1.0-dev" }`), starting with Bronze black-powder rockets and culminating in lunar expeditions.
-- **Acyclic Dependency Rule:** `Naturalia` and `Mechanica` must **never** list each other in `modinfo.json` `dependencies` or take compile-time dependencies on each other. Optional cross-mod features enabled when both are present use native JSON patches (`"dependsOn": [{ "modid": "..." }]`) and runtime `api.ModLoader.IsModEnabled(...)`.
+  2. **`Mechanica`** (`modid: mechanica`, `src/Mechanica/`) — **Standalone** mechanical engineering, cranes, elevator cages, diving bells, hand carts, drilling rigs, and pressurized air systems. Depends only on `game: 1.22.7`. Bundles shared vanilla cargo fixes (`src/Shared/CargoFix/`).
+  3. **`CargoFix`** (`modid: cargofix`, `src/CargoFix/`) — **Standalone** lightweight Mod DB release compiling `src/Shared/CargoFix/` with pure vanilla cargo bugfixes enabled by default (tweaks opt-in). Depends only on `game: 1.22.7`.
+  4. **`Astronautica`** (`modid: astronautica`, `src/Astronautica/`) — **Capstone** rocketry and lunar spaceflight mod (`dependencies: { "game": "1.22.7", "naturalia": "0.1.0-dev", "mechanica": "0.1.0-dev" }`), starting with Bronze black-powder rockets and culminating in lunar expeditions.
+- **Acyclic Dependency Rule:** `Naturalia`, `Mechanica`, and `CargoFix` must **never** list each other in `modinfo.json` `dependencies` or take compile-time dependencies on each other. Optional cross-mod features enabled when both `Naturalia` and `Mechanica` are present use native JSON patches (`"dependsOn": [{ "modid": "..." }]`) and runtime `api.ModLoader.IsModEnabled(...)`. `Mechanica` and `CargoFix` share source via `src/Shared/CargoFix/` and deduplicate at runtime without hard dependencies.
+- **Permanent Architecture Standards:**
+  - [docs/architecture/glossary.md](./docs/architecture/glossary.md)
+  - [docs/architecture/cargo-system.md](./docs/architecture/cargo-system.md)
+  - [docs/architecture/shared-vanilla-fixes.md](./docs/architecture/shared-vanilla-fixes.md)
 - **Per-Mod Roadmaps & Specs:**
   - [docs/naturalia/roadmap.md](./docs/naturalia/roadmap.md)
   - [docs/mechanica/roadmap.md](./docs/mechanica/roadmap.md)
@@ -25,8 +30,8 @@
 
 ## 4. Verification Mandate
 After any C# or asset edit:
-1. Run `scripts/build.ps1` (builds `ObserveHoistAscend.sln` + runs `Naturalia.Tests`, `Mechanica.Tests`, and `Astronautica.Tests`).
-2. Run `scripts/headless-smoke-test.ps1 -Profile all` (boots headless `VintagestoryServer.exe` `1.22.7` across standalone `naturalia`, standalone `mechanica`, and full-stack `astronautica`, verifying `[<Mod>:SmokeTest] PASS` and zero mod/asset errors).
+1. Run `scripts/build.ps1` (builds `ObserveHoistAscend.sln` + runs `Naturalia.Tests`, `Mechanica.Tests`, `CargoFix.Tests`, and `Astronautica.Tests`).
+2. Run `scripts/headless-smoke-test.ps1 -Profile all` (boots headless `VintagestoryServer.exe` `1.22.7` across `naturalia`, `cargofix`, `mechanica`, `mechanica-with-cargofix`, and `astronautica`, verifying `[<Mod>:SmokeTest] PASS` and zero mod/asset errors).
 3. Activate `.agents/skills/vs-dev-loop/SKILL.md` for full build, test, log-reading, and client-launch procedures.
 
 ## 5. Vanilla Convention Alignment

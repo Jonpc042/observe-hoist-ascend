@@ -1,0 +1,34 @@
+{
+	"code": "timbercranesite",
+	"class": "Mechanica.TimberCraneSite",
+	"entityClass": "Mechanica.TimberCraneSite",
+	"variantgroups": [
+		{ "code": "horizontalorientation", "loadFromProperties": "abstract/horizontalorientation" }
+	],
+	"behaviors": [
+		{ "name": "HorizontalOrientable" }
+	],
+	"shape": { "base": "block/crane/site" },
+	"drawtype": "json",
+	"textures": {
+		"oak": { "base": "game:block/wood/oak" },
+		"oakdark": { "base": "game:block/wood/oak-dark" },
+		"bronze": { "base": "game:block/metal/anvil/bismuthbronze" },
+		"rope": { "base": "game:block/cloth/reedrope" }
+	},
+	"blockmaterial": "Wood",
+	"replaceable": 400,
+	"resistance": 1.5,
+	"lightAbsorption": 0,
+	"sidesolid": { "all": false },
+	"sideopaque": { "all": false },
+	"sideao": { "all": false },
+	"emitsideao": { "all": false },
+	"collisionbox": { "x1": 0.125, "y1": 0, "z1": 0.125, "x2": 0.875, "y2": 0.75, "z2": 0.875 },
+	"selectionbox": { "x1": 0.125, "y1": 0, "z1": 0.125, "x2": 0.875, "y2": 0.75, "z2": 0.875 },
+	"sounds": {
+		"place": "game:block/planks",
+		"break": "game:block/planks",
+		"hit": "game:block/planks"
+	}
+}

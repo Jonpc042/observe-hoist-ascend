@@ -34,6 +34,7 @@ public class BuildContext : FrostingContext
     {
         ("Naturalia", "src/Naturalia"),
         ("Mechanica", "src/Mechanica"),
+        ("CargoFix", "src/CargoFix"),
         ("Astronautica", "src/Astronautica")
     };
 
@@ -68,7 +69,7 @@ public class BuildContext : FrostingContext
 
             if (match == null)
             {
-                throw new Exception($"Unknown --mod='{TargetModFilter}'. Expected 'all', 'naturalia', 'mechanica', or 'astronautica'.");
+                throw new Exception($"Unknown --mod='{TargetModFilter}'. Expected 'all', 'naturalia', 'mechanica', 'cargofix', or 'astronautica'.");
             }
 
             SelectedMods = new[] { match };

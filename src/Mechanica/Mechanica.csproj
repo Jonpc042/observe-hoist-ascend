@@ -5,7 +5,14 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\Mods\mechanica</OutputPath>
     <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);CARGOFIX_HOST_MECHANICA</DefineConstants>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mechanica.Tests" />
+  </ItemGroup>
+
+  <Import Project="..\Shared\CargoFix\CargoFix.props" />
 
   <ItemGroup>
     <Reference Include="VintagestoryAPI">
@@ -26,6 +33,10 @@
     </Reference>
     <Reference Include="protobuf-net">
       <HintPath>$(VINTAGE_STORY)/Lib/protobuf-net.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="cairo-sharp">
+      <HintPath>$(VINTAGE_STORY)/Lib/cairo-sharp.dll</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>

@@ -1,13 +1,12 @@
 using System;
 using Mechanica.Blocks;
+using Mechanica.Cargo;
 using Mechanica.Core;
 using Mechanica.Entities;
 using Mechanica.Payload;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
-using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
-using Vintagestory.GameContent;
 
 namespace Mechanica.Client;
 
@@ -27,8 +26,12 @@ public sealed class CraneRenderer : IRenderer
     private MultiTextureMeshRef? hookMesh;
     private MultiTextureMeshRef? payloadMesh;
     private MultiTextureMeshRef? counterweightMesh;
+    private MeshRef? highlightCubeMesh;
+    private readonly SuspendedCargoRenderer suspendedCargoRenderer;
 
     private string? cachedPayloadKey;
+    private bool payloadNeedsBlend;
+    private SlingVisualProfile cachedSlingProfile;
     private bool payloadDirty = true;
     private string? cachedCounterweightCode;
     private bool counterweightDirty = true;
@@ -52,13 +55,17 @@ public sealed class CraneRenderer : IRenderer
         displayYaw = be.State.Yaw;
         displayTrolley = be.State.TrolleyOffset;
         displayCable = be.State.CableDepth;
+        suspendedCargoRenderer = new SuspendedCargoRenderer(capi);
 
         LoadCranePartMeshes();
+        suspendedCargoRenderer.EnsureSlingsLoaded();
 
         capi.Event.RegisterRenderer(this, EnumRenderStage.Before, "Mechanica-crane");
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "Mechanica-crane");
         capi.Event.RegisterRenderer(this, EnumRenderStage.ShadowNear, "Mechanica-crane");
         capi.Event.RegisterRenderer(this, EnumRenderStage.ShadowFar, "Mechanica-crane");
+        capi.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition, "Mechanica-crane");
+        highlightCubeMesh = HudElementCraneTarget.CreateHighlightCubeMesh(capi);
     }
 
     public void NotifyPayloadChanged()
@@ -102,89 +109,30 @@ public sealed class CraneRenderer : IRenderer
         payloadDirty = false;
 
         CranePayloadData? payload = be.State.Payload;
-        string? code = be.State.HasPayload ? payload?.BlockCode : null;
-        string? type = null;
-        string? label = null;
-        string? lidState = null;
-
-        if (payload != null && payload.AttributesBytes.Length > 0)
-        {
-            try
-            {
-                TreeAttribute tree = TreeAttribute.CreateFromBytes(payload.AttributesBytes);
-                type = tree.GetString("type", string.Empty);
-                label = tree.GetString("label", string.Empty);
-                lidState = tree.GetString("lidState", string.Empty);
-            }
-            catch
-            {
-                type = null;
-                label = null;
-                lidState = null;
-            }
-        }
-
-        string? key = code == null ? null : $"{code}|{type ?? string.Empty}|{label ?? string.Empty}|{lidState ?? string.Empty}";
+        string key = PayloadMeshHelper.BuildCarriedPayloadCacheKey(payload, be.State.HasPayload);
         if (key == cachedPayloadKey) return;
 
         payloadMesh?.Dispose();
         payloadMesh = null;
+        payloadNeedsBlend = false;
+        cachedSlingProfile = SlingVisualProfile.None;
         cachedPayloadKey = key;
 
-        if (string.IsNullOrEmpty(code)) return;
-
-        Block? payloadBlock = capi.World.GetBlock(new AssetLocation(code));
-        if (payloadBlock == null || payloadBlock.Id == 0) return;
+        if (!be.State.HasPayload || payload == null || string.IsNullOrEmpty(payload.BlockCode)) return;
 
         try
         {
-            MeshData? mesh = null;
-
-            if (payloadBlock is BlockGenericTypedContainer gtc)
+            MeshData? mesh = PayloadMeshHelper.BuildCarriedPayloadMesh(capi, payload, out bool needsBlend);
+            if (mesh != null)
             {
-                string resolvedType = string.IsNullOrEmpty(type)
-                    ? gtc.Attributes?["defaultType"]?.AsString("normal-generic") ?? "normal-generic"
-                    : type!;
-                string? shapename = gtc.Attributes?["shape"]?[resolvedType]?.AsString();
-                if (!string.IsNullOrEmpty(shapename))
-                {
-                    mesh = gtc.GenMesh(capi, resolvedType, shapename, capi.Tesselator, new Vec3f());
-                }
+                payloadNeedsBlend = needsBlend;
+                payloadMesh = capi.Render.UploadMultiTextureMesh(mesh);
+                cachedSlingProfile = suspendedCargoRenderer.ResolveSlingProfile(payload);
             }
-            else if (payloadBlock is BlockCrate crate)
-            {
-                string resolvedType = string.IsNullOrEmpty(type)
-                    ? (crate.Props?.DefaultType ?? "wood-aged")
-                    : type!;
-                string resolvedLid = string.IsNullOrEmpty(lidState) ? "closed" : lidState!;
-                CompositeShape? cshape = crate.Props?[resolvedType]?.Shape;
-                if (cshape != null)
-                {
-                    mesh = crate.GenMesh(
-                        capi,
-                        null,
-                        resolvedType,
-                        string.IsNullOrEmpty(label) ? null : label,
-                        resolvedLid,
-                        cshape,
-                        new Vec3f());
-                }
-            }
-
-            if (mesh == null)
-            {
-                capi.Tesselator.TesselateBlock(payloadBlock, out mesh);
-                if (payloadBlock.Shape != null && MathF.Abs(payloadBlock.Shape.rotateY) > 0.01f)
-                {
-                    mesh.Rotate(new Vec3f(0.5f, 0.5f, 0.5f), 0f, -payloadBlock.Shape.rotateY * GameMath.DEG2RAD, 0f);
-                }
-            }
-
-            payloadMesh = capi.Render.UploadMultiTextureMesh(mesh);
         }
         catch (Exception ex)
         {
-            capi.Logger.Warning("[{0}] Failed to tesselate carried block '{1}': {2}", ModConstants.ModId, code, ex.Message);
+            capi.Logger.Warning("[{0}] Failed to tesselate carried block '{1}': {2}", ModConstants.ModId, payload.BlockCode, ex.Message);
         }
     }
 
@@ -243,6 +191,12 @@ public sealed class CraneRenderer : IRenderer
             return;
         }
 
+        if (stage == EnumRenderStage.AfterFinalComposition)
+        {
+            HudElementCraneTarget.RenderTargetSlotHighlight(capi, be, highlightCubeMesh, modelMat);
+            return;
+        }
+
         if (stage == EnumRenderStage.Opaque)
         {
             EnsurePayloadMesh();
@@ -260,6 +214,12 @@ public sealed class CraneRenderer : IRenderer
         rpi.GlDisableCullFace();
 
         IStandardShaderProgram? prog = null;
+        if (stage == EnumRenderStage.AfterFinalComposition)
+        {
+            HudElementCraneTarget.RenderTargetSlotHighlight(capi, be, highlightCubeMesh, modelMat);
+            return;
+        }
+
         if (stage == EnumRenderStage.Opaque)
         {
             prog = rpi.PreparedStandardShader(pos.X, pos.InternalY + 3, pos.Z);
@@ -330,7 +290,15 @@ public sealed class CraneRenderer : IRenderer
                 .Translate(hookWorldX, hookWorldY, hookWorldZ)
                 .RotateY(payloadWorldYaw)
                 .Translate(-0.5f, 0f, -0.5f);
-            RenderMesh(rpi, prog, stage, payloadMesh, modelMat);
+            suspendedCargoRenderer.RenderSuspendedContainerAndHarness(
+                rpi,
+                prog,
+                stage,
+                payloadMesh,
+                payloadNeedsBlend,
+                cachedSlingProfile,
+                modelMat,
+                shadowMvpMat);
         }
 
         // 6. Rear Compound-Pulley Counterweight (Boat Anchor)
@@ -404,6 +372,7 @@ public sealed class CraneRenderer : IRenderer
 
         capi.Event.UnregisterRenderer(this, EnumRenderStage.Before);
         capi.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
+        capi.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
         capi.Event.UnregisterRenderer(this, EnumRenderStage.ShadowFar);
         capi.Event.UnregisterRenderer(this, EnumRenderStage.ShadowNear);
 
@@ -413,6 +382,8 @@ public sealed class CraneRenderer : IRenderer
         hookMesh?.Dispose();
         payloadMesh?.Dispose();
         counterweightMesh?.Dispose();
+        highlightCubeMesh?.Dispose();
+        suspendedCargoRenderer.Dispose();
 
         jibMesh = null;
         trolleyMesh = null;
@@ -420,5 +391,6 @@ public sealed class CraneRenderer : IRenderer
         hookMesh = null;
         payloadMesh = null;
         counterweightMesh = null;
+        highlightCubeMesh = null;
     }
 }

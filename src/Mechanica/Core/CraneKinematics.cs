@@ -22,12 +22,22 @@ public static class CraneKinematics
 
     public static float ClampTrolley(float offset)
     {
-        return Math.Clamp(offset, CraneConfig.MinTrolleyOffset, CraneConfig.MaxTrolleyOffset);
+        return ClampTrolley(offset, CraneEnvelopeConfig.TimberCrane);
+    }
+
+    public static float ClampTrolley(float offset, CraneEnvelopeConfig envelope)
+    {
+        return Math.Clamp(offset, envelope.MinTrolleyOffset, envelope.MaxTrolleyOffset);
     }
 
     public static float ClampCableDepth(float depth)
     {
-        return Math.Clamp(depth, CraneConfig.MinCableDepth, CraneConfig.MaxCableDepth);
+        return ClampCableDepth(depth, CraneEnvelopeConfig.TimberCrane);
+    }
+
+    public static float ClampCableDepth(float depth, CraneEnvelopeConfig envelope)
+    {
+        return Math.Clamp(depth, envelope.MinCableDepth, envelope.MaxCableDepth);
     }
 
     /// <summary>
@@ -35,6 +45,15 @@ public static class CraneKinematics
     /// Returns true if any pose axis changed.
     /// </summary>
     public static bool Step(CraneState state, CraneInputState input, float dt)
+    {
+        return Step(state, input, dt, CraneEnvelopeConfig.TimberCrane);
+    }
+
+    /// <summary>
+    /// Advances crane pose by <paramref name="dt"/> seconds under <paramref name="input"/>
+    /// bounded by <paramref name="envelope"/>. Returns true if any pose axis changed.
+    /// </summary>
+    public static bool Step(CraneState state, CraneInputState input, float dt, CraneEnvelopeConfig envelope)
     {
         if (dt <= 0f || !input.IsActive) return false;
 
@@ -51,13 +70,13 @@ public static class CraneKinematics
         if (input.TrolleyDir != 0)
         {
             int dir = Math.Sign(input.TrolleyDir);
-            state.TrolleyOffset = ClampTrolley(state.TrolleyOffset + dir * CraneConfig.TrolleySpeedBlocksPerSec * dt);
+            state.TrolleyOffset = ClampTrolley(state.TrolleyOffset + dir * CraneConfig.TrolleySpeedBlocksPerSec * dt, envelope);
         }
 
         if (input.CableDir != 0)
         {
             int dir = Math.Sign(input.CableDir);
-            state.CableDepth = ClampCableDepth(state.CableDepth + dir * CraneConfig.CableSpeedBlocksPerSec * dt);
+            state.CableDepth = ClampCableDepth(state.CableDepth + dir * CraneConfig.CableSpeedBlocksPerSec * dt, envelope);
         }
 
         return Math.Abs(state.Yaw - prevYaw) > 1e-6f
@@ -77,12 +96,34 @@ public static class CraneKinematics
         float trolleyOffset,
         float cableDepth)
     {
-        double sinY = Math.Sin(yaw);
-        double cosY = Math.Cos(yaw);
+        return ComputeHookWorldPos(
+            anchorX,
+            anchorY,
+            anchorZ,
+            yaw,
+            trolleyOffset,
+            cableDepth,
+            CraneEnvelopeConfig.TimberCrane);
+    }
 
-        double x = anchorX + 0.5 + sinY * trolleyOffset;
-        double y = anchorY + CraneConfig.JibPivotHeight - cableDepth;
-        double z = anchorZ + 0.5 + cosY * trolleyOffset;
+    /// <summary>
+    /// Computes the world-space hook tip position using an explicit crane envelope configuration.
+    /// </summary>
+    public static (double X, double Y, double Z) ComputeHookWorldPos(
+        double anchorX,
+        double anchorY,
+        double anchorZ,
+        float worldYaw,
+        float trolleyOffset,
+        float cableDepth,
+        CraneEnvelopeConfig envelope)
+    {
+        double sinY = Math.Sin(worldYaw);
+        double cosY = Math.Cos(worldYaw);
+
+        double x = anchorX + envelope.AnchorCenterOffset + sinY * trolleyOffset;
+        double y = anchorY + envelope.JibPivotHeight - cableDepth;
+        double z = anchorZ + envelope.AnchorCenterOffset + cosY * trolleyOffset;
         return (x, y, z);
     }
 
@@ -120,7 +161,17 @@ public static class CraneKinematics
     /// </summary>
     public static bool StepSoloWinch(CraneState state, int climbDir, float dt)
     {
-        if (dt <= 0f || climbDir == 0 || !state.HasCounterweight || !state.HasLatchedEntity)
+        return StepSoloWinch(state, climbDir, dt, state.HasCounterweight, CraneEnvelopeConfig.TimberCrane);
+    }
+
+    public static bool StepSoloWinch(
+        CraneState state,
+        int climbDir,
+        float dt,
+        bool hasCounterweight,
+        CraneEnvelopeConfig envelope)
+    {
+        if (dt <= 0f || climbDir == 0 || !hasCounterweight || !state.HasLatchedEntity)
         {
             return false;
         }
@@ -130,8 +181,17 @@ public static class CraneKinematics
         float speed = climbDir > 0
             ? CraneConfig.SoloWinchAscendSpeedBlocksPerSec
             : CraneConfig.SoloWinchDescendSpeedBlocksPerSec;
-        state.CableDepth = ClampCableDepth(state.CableDepth + depthSign * speed * dt);
+        state.CableDepth = ClampCableDepth(state.CableDepth + depthSign * speed * dt, envelope);
         return Math.Abs(state.CableDepth - prevCable) > 1e-6f;
+    }
+
+    /// <summary>
+    /// Returns true when a Sailboat Davit is extended beyond its stowed cable depth or carrying Cargo,
+    /// which locks the Sailboat's sail in the furled position.
+    /// </summary>
+    public static bool IsDavitExtendedForSailLock(float cableDepth, bool hasAnyPayload, CraneEnvelopeConfig envelope)
+    {
+        return hasAnyPayload || cableDepth > envelope.DefaultCableDepth + 0.15f;
     }
 
     /// <summary>
@@ -183,11 +243,20 @@ public static class CraneKinematics
     }
 
     /// <summary>
-    /// Computes the world-space bottom Y using an explicit suspended assembly bottom offset.
+    /// Computes the world-space bottom Y using an explicit suspended assembly bottom offset and envelope.
     /// </summary>
     public static double ComputeAssemblyBottomY(double anchorY, float cableDepth, float assemblyBottomOffset)
     {
-        return anchorY + CraneConfig.JibPivotHeight - cableDepth - assemblyBottomOffset;
+        return ComputeAssemblyBottomY(anchorY, cableDepth, assemblyBottomOffset, CraneEnvelopeConfig.TimberCrane);
+    }
+
+    public static double ComputeAssemblyBottomY(
+        double anchorY,
+        float cableDepth,
+        float assemblyBottomOffset,
+        CraneEnvelopeConfig envelope)
+    {
+        return anchorY + envelope.JibPivotHeight - cableDepth - assemblyBottomOffset;
     }
 
     /// <summary>
@@ -205,7 +274,8 @@ public static class CraneKinematics
             prevCableDepth,
             proposedCableDepth,
             CraneConfig.GetAssemblyBottomOffset(hasPayload),
-            surfaceTopY);
+            surfaceTopY,
+            CraneEnvelopeConfig.TimberCrane);
     }
 
     /// <summary>
@@ -218,15 +288,32 @@ public static class CraneKinematics
         float assemblyBottomOffset,
         double? surfaceTopY)
     {
+        return ClampCableDepthToSurface(
+            anchorY,
+            prevCableDepth,
+            proposedCableDepth,
+            assemblyBottomOffset,
+            surfaceTopY,
+            CraneEnvelopeConfig.TimberCrane);
+    }
+
+    public static float ClampCableDepthToSurface(
+        double anchorY,
+        float prevCableDepth,
+        float proposedCableDepth,
+        float assemblyBottomOffset,
+        double? surfaceTopY,
+        CraneEnvelopeConfig envelope)
+    {
         if (proposedCableDepth <= prevCableDepth || !surfaceTopY.HasValue)
         {
-            return ClampCableDepth(proposedCableDepth);
+            return ClampCableDepth(proposedCableDepth, envelope);
         }
 
-        float maxDepth = (float)((anchorY + CraneConfig.JibPivotHeight)
+        float maxDepth = (float)((anchorY + envelope.JibPivotHeight)
             - (surfaceTopY.Value + assemblyBottomOffset));
 
-        return ClampCableDepth(Math.Min(proposedCableDepth, Math.Max(prevCableDepth, maxDepth)));
+        return ClampCableDepth(Math.Min(proposedCableDepth, Math.Max(prevCableDepth, maxDepth)), envelope);
     }
 
     /// <summary>

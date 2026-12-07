@@ -28,6 +28,15 @@ public sealed class CraneControlPacket
 
     [ProtoMember(8)]
     public float TrolleyScrollDelta { get; set; }
+
+    [ProtoMember(9)]
+    public byte HostKind { get; set; }
+
+    [ProtoMember(10)]
+    public long HostEntityId { get; set; }
+
+    [ProtoMember(11)]
+    public int HostSlotIndex { get; set; }
 }
 
 [ProtoContract]
@@ -77,6 +86,15 @@ public sealed class CraneStatePacket
 
     [ProtoMember(15)]
     public float LatchedEntityPickupJibYaw { get; set; }
+
+    [ProtoMember(16)]
+    public byte HostKind { get; set; }
+
+    [ProtoMember(17)]
+    public long HostEntityId { get; set; }
+
+    [ProtoMember(18)]
+    public int HostSlotIndex { get; set; }
 }
 
 [ProtoContract]
@@ -87,4 +105,59 @@ public sealed class HoistCageControlPacket
 
     [ProtoMember(2)]
     public int ClimbDir { get; set; }
+}
+
+[ProtoContract]
+public sealed class HandCartPullPacket
+{
+    [ProtoMember(1)]
+    public long CartEntityId { get; set; }
+
+    [ProtoMember(2)]
+    public bool Detach { get; set; }
+}
+
+[ProtoContract]
+public sealed class HandCartDollyPacket
+{
+    [ProtoMember(1)]
+    public long CartEntityId { get; set; }
+
+    [ProtoMember(2)]
+    public bool IsLoad { get; set; }
+
+    [ProtoMember(3)]
+    public bool HasBlockTarget { get; set; }
+
+    [ProtoMember(4)]
+    public int TargetX { get; set; }
+
+    [ProtoMember(5)]
+    public int TargetY { get; set; }
+
+    [ProtoMember(6)]
+    public int TargetZ { get; set; }
+
+    [ProtoMember(7)]
+    public long TargetEntityId { get; set; }
+}
+
+[ProtoContract]
+public sealed class HandCartStatePacket
+{
+    [ProtoMember(1)]
+    public long CartEntityId { get; set; }
+
+    [ProtoMember(2)]
+    public long PullerEntityId { get; set; }
+
+    [ProtoMember(3)]
+    public float WheelRotationRad { get; set; }
+}
+
+[ProtoContract]
+public sealed class HandCartDisassemblePacket
+{
+    [ProtoMember(1)]
+    public long EntityId { get; set; }
 }

@@ -1,6 +1,6 @@
 # Galactic Story Core â€” Milestone 1 Architecture
 
-> **Status:** Historical Architecture Snapshot (Milestone 1 / `v0.1.0-m1`). Core crane coordinate and lossless container invariants still apply; crane controls and M2/M3+ modules have evolved. See [roadmap.md](./roadmap.md) for current scope.
+> **Status:** Historical Architecture Snapshot (Milestone 1 / `v0.1.0-m1`). For the current permanent cross-project Cargo architecture and glossary, see [Cargo System Architecture](../architecture/cargo-system.md), [Universal Glossary](../architecture/glossary.md), and [Shared Vanilla Fixes Architecture](../architecture/shared-vanilla-fixes.md). See [roadmap.md](./roadmap.md) for current scope.
 > **Target Platform:** Vintage Story `1.22.7` (`net10.0`)
 
 ## 1. Module Seams & Ownership

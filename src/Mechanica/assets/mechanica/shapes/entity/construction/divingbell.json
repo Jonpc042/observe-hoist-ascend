@@ -1,0 +1,140 @@
+{
+	"editor": { "allAngles": false, "entityTextureMode": false },
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"oak": "game:block/wood/oak",
+		"oakdark": "game:block/wood/oak-dark",
+		"bronze": "game:block/metal/anvil/bismuthbronze",
+		"lead": "game:block/metal/ingot/lead",
+		"rope": "game:block/cloth/reedrope"
+	},
+	"elements": [
+		{
+			"name": "Stage0",
+			"from": [ -1.0, 0.0, -1.0 ],
+			"to": [ 17.0, 4.0, 1.0 ],
+			"faces": {
+				"north": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 8.0 ] },
+				"east": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 8.0 ] },
+				"south": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 8.0 ] },
+				"west": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 8.0 ] },
+				"up": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+				"down": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 6.0 ] }
+			},
+			"children": [
+				{
+					"name": "BallastSouth",
+					"from": [ 0.0, 0.0, 16.0 ],
+					"to": [ 18.0, 4.0, 18.0 ],
+					"faces": {
+						"north": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 8.0 ] },
+						"east": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 8.0 ] },
+						"south": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 8.0 ] },
+						"west": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 8.0 ] },
+						"up": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 6.0 ] },
+						"down": { "texture": "#lead", "uv": [ 0.0, 4.0, 16.0, 6.0 ] }
+					}
+				},
+				{
+					"name": "BallastWest",
+					"from": [ 0.0, 0.0, 2.0 ],
+					"to": [ 2.0, 4.0, 16.0 ],
+					"faces": {
+						"east": { "texture": "#lead", "uv": [ 0.0, 4.0, 14.0, 8.0 ] },
+						"west": { "texture": "#lead", "uv": [ 0.0, 4.0, 14.0, 8.0 ] },
+						"up": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 16.0 ] },
+						"down": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 16.0 ] }
+					}
+				},
+				{
+					"name": "BallastEast",
+					"from": [ 16.0, 0.0, 2.0 ],
+					"to": [ 18.0, 4.0, 16.0 ],
+					"faces": {
+						"east": { "texture": "#lead", "uv": [ 0.0, 4.0, 14.0, 8.0 ] },
+						"west": { "texture": "#lead", "uv": [ 0.0, 4.0, 14.0, 8.0 ] },
+						"up": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 16.0 ] },
+						"down": { "texture": "#lead", "uv": [ 0.0, 4.0, 2.0, 16.0 ] }
+					}
+				}
+			]
+		},
+		{
+			"name": "Stage1",
+			"from": [ 0.0, 4.0, 0.0 ],
+			"to": [ 16.0, 32.0, 1.5 ],
+			"faces": {
+				"north": { "texture": "#oak", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+				"south": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+				"east": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] },
+				"west": { "texture": "#oak", "uv": [ 0.0, 0.0, 2.0, 16.0 ] }
+			},
+			"children": [
+				{
+					"name": "StavesSouth",
+					"from": [ 0.0, 0.0, 14.5 ],
+					"to": [ 16.0, 28.0, 16.0 ],
+					"faces": {
+						"north": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+						"south": { "texture": "#oak", "uv": [ 0.0, 0.0, 16.0, 16.0 ] }
+					}
+				},
+				{
+					"name": "StavesWest",
+					"from": [ 0.0, 0.0, 1.5 ],
+					"to": [ 1.5, 28.0, 14.5 ],
+					"faces": {
+						"east": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 13.0, 16.0 ] },
+						"west": { "texture": "#oak", "uv": [ 0.0, 0.0, 13.0, 16.0 ] }
+					}
+				},
+				{
+					"name": "StavesEast",
+					"from": [ 14.5, 0.0, 1.5 ],
+					"to": [ 16.0, 28.0, 14.5 ],
+					"faces": {
+						"east": { "texture": "#oak", "uv": [ 0.0, 0.0, 13.0, 16.0 ] },
+						"west": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 13.0, 16.0 ] }
+					}
+				},
+				{
+					"name": "BellRoof",
+					"from": [ 0.0, 28.0, 0.0 ],
+					"to": [ 16.0, 30.0, 16.0 ],
+					"faces": {
+						"north": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+						"east": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+						"south": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+						"west": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+						"up": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+						"down": { "texture": "#oakdark", "uv": [ 0.0, 0.0, 16.0, 16.0 ] }
+					}
+				}
+			]
+		},
+		{
+			"name": "Stage2",
+			"from": [ -0.5, 16.0, -0.5 ],
+			"to": [ 16.5, 18.0, 16.5 ],
+			"faces": {
+				"north": { "texture": "#bronze", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"east": { "texture": "#bronze", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"south": { "texture": "#bronze", "uv": [ 0.0, 0.0, 16.0, 2.0 ] },
+				"west": { "texture": "#bronze", "uv": [ 0.0, 0.0, 16.0, 2.0 ] }
+			}
+		},
+		{
+			"name": "Stage3",
+			"from": [ 6.5, 34.0, 6.5 ],
+			"to": [ 9.5, 36.5, 9.5 ],
+			"faces": {
+				"north": { "texture": "#rope", "uv": [ 0.0, 0.0, 3.0, 3.0 ] },
+				"east": { "texture": "#rope", "uv": [ 0.0, 0.0, 3.0, 3.0 ] },
+				"south": { "texture": "#rope", "uv": [ 0.0, 0.0, 3.0, 3.0 ] },
+				"west": { "texture": "#rope", "uv": [ 0.0, 0.0, 3.0, 3.0 ] },
+				"up": { "texture": "#rope", "uv": [ 0.0, 0.0, 3.0, 3.0 ] }
+			}
+		}
+	]
+}

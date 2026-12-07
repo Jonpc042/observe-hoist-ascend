@@ -2,7 +2,7 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Debug",
-    [ValidateSet("all", "naturalia", "mechanica", "astronautica")]
+    [ValidateSet("all", "naturalia", "mechanica", "cargofix", "astronautica")]
     [string]$Mod = "all",
     [switch]$SkipTests
 )
@@ -30,11 +30,13 @@ if (-not $SkipTests) {
     $TestProjects = switch ($Mod) {
         "naturalia" { @("tests\Naturalia.Tests\Naturalia.Tests.csproj") }
         "mechanica" { @("tests\Mechanica.Tests\Mechanica.Tests.csproj") }
+        "cargofix" { @("tests\CargoFix.Tests\CargoFix.Tests.csproj") }
         "astronautica" { @("tests\Astronautica.Tests\Astronautica.Tests.csproj") }
         default {
             @(
                 "tests\Naturalia.Tests\Naturalia.Tests.csproj",
                 "tests\Mechanica.Tests\Mechanica.Tests.csproj",
+                "tests\CargoFix.Tests\CargoFix.Tests.csproj",
                 "tests\Astronautica.Tests\Astronautica.Tests.csproj"
             )
         }

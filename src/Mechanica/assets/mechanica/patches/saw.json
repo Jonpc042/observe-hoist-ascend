@@ -1,0 +1,8 @@
+[
+	{
+		"op": "add",
+		"path": "/behaviors/0",
+		"value": { "name": "Mechanica.DavitSaw" },
+		"file": "game:itemtypes/tool/saw.json"
+	}
+]

@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet("all", "naturalia", "mechanica", "astronautica")]
+    [ValidateSet("all", "naturalia", "cargofix", "mechanica", "mechanica-with-cargofix", "astronautica")]
     [string]$Profile = "all",
     [switch]$SkipBuild,
     [int]$TimeoutSeconds = 120,
@@ -57,18 +57,34 @@ function Invoke-SmokeProfile {
     switch ($TargetProfile) {
         "naturalia" {
             Copy-BuiltModToStage -ProjectDirName "Naturalia" -ModId "naturalia" -StageRoot $StageRoot
+            $smokeTargetMod = "naturalia"
             $expectedMarker = "[Naturalia:SmokeTest] PASS"
             $errorPattern = "naturalia|Naturalia|ModLoader|AssetManager"
         }
+        "cargofix" {
+            Copy-BuiltModToStage -ProjectDirName "CargoFix" -ModId "cargofix" -StageRoot $StageRoot
+            $smokeTargetMod = "cargofix"
+            $expectedMarker = "[CargoFix:SmokeTest] PASS"
+            $errorPattern = "cargofix|CargoFix|ModLoader|AssetManager"
+        }
         "mechanica" {
             Copy-BuiltModToStage -ProjectDirName "Mechanica" -ModId "mechanica" -StageRoot $StageRoot
+            $smokeTargetMod = "mechanica"
             $expectedMarker = "[Mechanica:SmokeTest] PASS"
             $errorPattern = "mechanica|Mechanica|ModLoader|AssetManager"
+        }
+        "mechanica-with-cargofix" {
+            Copy-BuiltModToStage -ProjectDirName "CargoFix" -ModId "cargofix" -StageRoot $StageRoot
+            Copy-BuiltModToStage -ProjectDirName "Mechanica" -ModId "mechanica" -StageRoot $StageRoot
+            $smokeTargetMod = "mechanica"
+            $expectedMarker = "[Mechanica:SmokeTest] PASS"
+            $errorPattern = "cargofix|CargoFix|mechanica|Mechanica|ModLoader|AssetManager"
         }
         "astronautica" {
             Copy-BuiltModToStage -ProjectDirName "Naturalia" -ModId "naturalia" -StageRoot $StageRoot
             Copy-BuiltModToStage -ProjectDirName "Mechanica" -ModId "mechanica" -StageRoot $StageRoot
             Copy-BuiltModToStage -ProjectDirName "Astronautica" -ModId "astronautica" -StageRoot $StageRoot
+            $smokeTargetMod = "astronautica"
             $expectedMarker = "[Astronautica:SmokeTest] PASS"
             $errorPattern = "naturalia|Naturalia|mechanica|Mechanica|astronautica|Astronautica|ModLoader|AssetManager"
         }
@@ -125,7 +141,7 @@ function Invoke-SmokeProfile {
     $timedOut = $false
 
     try {
-        $env:VS_SMOKE_TEST_TARGET = $TargetProfile
+        $env:VS_SMOKE_TEST_TARGET = $smokeTargetMod
         $proc = Start-Process -FilePath $ServerExe `
             -ArgumentList $ServerArgs `
             -WorkingDirectory $env:VINTAGE_STORY `
@@ -194,7 +210,7 @@ function Invoke-SmokeProfile {
 }
 
 $ProfilesToRun = if ($Profile -eq "all") {
-    @("naturalia", "mechanica", "astronautica")
+    @("naturalia", "cargofix", "mechanica", "mechanica-with-cargofix", "astronautica")
 }
 else {
     @($Profile)
