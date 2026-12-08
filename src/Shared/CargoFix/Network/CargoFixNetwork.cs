@@ -31,7 +31,9 @@ internal sealed class CargoFixNetwork
                 .RegisterMessageType<StowedCrateInteractPacket>()
                 .RegisterMessageType<StowedBarrelLiquidPacket>()
                 .RegisterMessageType<StowedBarrelGuiPacket>()
-                .SetMessageHandler<StowedBarrelGuiPacket>(OnClientReceivedStowedBarrelGui);
+                .RegisterMessageType<CargoFixConfigSyncPacket>()
+                .SetMessageHandler<StowedBarrelGuiPacket>(OnClientReceivedStowedBarrelGui)
+                .SetMessageHandler<CargoFixConfigSyncPacket>(OnClientReceivedConfigSync);
         }
         else if (api is ICoreServerAPI serverApi)
         {
@@ -40,6 +42,7 @@ internal sealed class CargoFixNetwork
                 .RegisterMessageType<StowedCrateInteractPacket>()
                 .RegisterMessageType<StowedBarrelLiquidPacket>()
                 .RegisterMessageType<StowedBarrelGuiPacket>()
+                .RegisterMessageType<CargoFixConfigSyncPacket>()
                 .SetMessageHandler<StowedCrateInteractPacket>(OnServerReceivedStowedCrateInteract)
                 .SetMessageHandler<StowedBarrelLiquidPacket>(OnServerReceivedStowedBarrelLiquid)
                 .SetMessageHandler<StowedBarrelGuiPacket>(OnServerReceivedStowedBarrelGui);
@@ -68,6 +71,17 @@ internal sealed class CargoFixNetwork
             EntityId = entityId,
             SlotIndex = slotIndex,
             Open = false
+        }, player);
+    }
+
+    public void SendConfigSyncToPlayer(IServerPlayer player, CargoFixElectionResult election)
+    {
+        if (serverChannel == null || player == null) return;
+        serverChannel.SendPacket(new CargoFixConfigSyncPacket
+        {
+            EnableStowedCrateControlFixes = election.EnableStowedCrateControlFixes,
+            EnableStowedOpenCrateContentsRender = election.EnableStowedOpenCrateContentsRender,
+            EnableBoatableBarrels = election.EnableBoatableBarrels
         }, player);
     }
 
@@ -124,5 +138,10 @@ internal sealed class CargoFixNetwork
         {
             StowedContainerInputHandler.CloseBarrelGuiIfMatching(packet.EntityId, packet.SlotIndex);
         }
+    }
+
+    private void OnClientReceivedConfigSync(CargoFixConfigSyncPacket packet)
+    {
+        runtime.ApplyServerSyncedConfig(packet);
     }
 }

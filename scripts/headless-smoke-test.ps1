@@ -103,6 +103,13 @@ function Invoke-SmokeProfile {
     $StdErrLog = Join-Path $LogPath "smoke-stderr.log"
     Remove-Item $StdOutLog, $StdErrLog -ErrorAction SilentlyContinue
 
+    if ($TargetProfile -eq "cargofix" -or $TargetProfile -eq "mechanica-with-cargofix") {
+        $smokeCargoFixCfg = Join-Path $DataPath "ModConfig\cargofix.json"
+        if (Test-Path $smokeCargoFixCfg) {
+            Remove-Item $smokeCargoFixCfg -Force
+        }
+    }
+
     $ServerConfigPath = Join-Path $DataPath "serverconfig.json"
     if (-not (Test-Path $ServerConfigPath)) {
         Write-Host "[smoke:$TargetProfile] Generating isolated serverconfig.json..."

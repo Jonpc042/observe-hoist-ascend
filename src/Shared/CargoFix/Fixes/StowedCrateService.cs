@@ -211,7 +211,7 @@ internal static class StowedCrateService
         if (!moved) return false;
 
         AssetLocation sound = movedSoundStack?.Block?.Sounds?.Place.Location ?? new AssetLocation("game:sounds/player/build");
-        sapi.World.PlaySoundAt(sound, entity, player, true, 16f);
+        sapi.World.PlaySoundAt(sound, entity, null, true, 16f);
 
         bagSlot.MarkDirty();
         attachable.storeInv();

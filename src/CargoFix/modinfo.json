@@ -1,13 +1,14 @@
 {
     "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
     "type": "Code",
+    "side": "Universal",
     "modid": "cargofix",
     "name": "Cargo Fix",
     "authors": [
         "jonpc"
     ],
-    "description": "Standalone vanilla fixes for containers stowed in sailboat cargo slots (control collisions, bulk transfers, hover hints, and open-crate contents rendering).",
-    "version": "0.1.0-dev",
+    "description": "Fixes vanilla sailboat and attachable container bugs: consumable/food right-click collisions, Ctrl-as-Sprint bulk transfer bugs, empty-hand Ctrl+RMB detaching, accurate hover hints, ground-parity mouse-over info text & container GUIs, inherited open/close & crate sounds, and open-crate contents rendering. Includes an opt-in Boatable Barrels config option.",
+    "version": "1.0.0",
     "dependencies": {
         "game": "1.22.7"
     }

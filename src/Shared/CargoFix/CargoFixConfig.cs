@@ -13,6 +13,7 @@ internal sealed class CargoFixConfig
     // Objective Vanilla Bugfixes
     public bool EnableStowedCrateControlFixes { get; set; } = true;
     public bool EnableStowedOpenCrateContentsRender { get; set; } = true;
+    public bool EnableStowedContainerInfoText { get; set; } = true;
 
     // Vanilla Behavior Tweaks (opt-in in standalone; forced true in Mechanica)
     public bool EnableBoatableBarrels { get; set; } = false;
@@ -21,6 +22,7 @@ internal sealed class CargoFixConfig
     {
         EnableStowedCrateControlFixes = true,
         EnableStowedOpenCrateContentsRender = true,
+        EnableStowedContainerInfoText = true,
         EnableBoatableBarrels = false
     };
 
@@ -28,6 +30,7 @@ internal sealed class CargoFixConfig
     {
         EnableStowedCrateControlFixes = true,
         EnableStowedOpenCrateContentsRender = true,
+        EnableStowedContainerInfoText = true,
         EnableBoatableBarrels = true
     };
 }

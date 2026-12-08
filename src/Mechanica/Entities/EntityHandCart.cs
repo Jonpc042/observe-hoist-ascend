@@ -951,13 +951,9 @@ public class EntityHandCart : Entity, IHandCartController
         var sb = new StringBuilder(base.GetInfoText());
         int selBox = (Api as ICoreClientAPI)?.World?.Player?.CurrentEntitySelection?.SelectionBoxIndex ?? 0;
         ItemSlot? cargo = GetCargoSlot();
-        if (selBox != 2 && cargo != null && !cargo.Empty)
+        if (selBox != 2 && cargo != null && !cargo.Empty && cargo.Itemstack?.Collectible is Items.ItemHoistCage)
         {
             sb.AppendLine(Lang.Get(ModConstants.ModId + ":crane-info-carrying", cargo.Itemstack.GetName()));
-            if (cargo.Itemstack.Block is BlockBarrel)
-            {
-                CargoFixBridge.AppendBarrelInfoText(Api, World, cargo.Itemstack, sb);
-            }
         }
         return sb.ToString();
     }

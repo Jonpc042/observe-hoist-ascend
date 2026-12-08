@@ -914,13 +914,6 @@ public sealed class EntityBehaviorSailboatDavit : EntityBehavior, ISailboatDavit
         if (!TryGetHoveredDavitSlot(sel.SelectionBoxIndex, out int slotIndex, out ItemSailboatDavit? davitItem, out _)
             || davitItem == null)
         {
-            if (CarrierSlotService.TryResolveAttachableSlot(entity, sel.SelectionBoxIndex, out _, out ItemSlot? cargoSlot, out _)
-                && cargoSlot != null
-                && !cargoSlot.Empty
-                && cargoSlot.Itemstack?.Block is BlockBarrel)
-            {
-                CargoFixBridge.AppendBarrelInfoText(entity.Api, capi.World, cargoSlot.Itemstack, infotext);
-            }
             return;
         }
 

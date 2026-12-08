@@ -53,3 +53,16 @@ internal sealed class StowedBarrelGuiPacket
     [ProtoMember(3)]
     public bool Open { get; set; }
 }
+
+[ProtoContract]
+internal sealed class CargoFixConfigSyncPacket
+{
+    [ProtoMember(1)]
+    public bool EnableStowedCrateControlFixes { get; set; }
+
+    [ProtoMember(2)]
+    public bool EnableStowedOpenCrateContentsRender { get; set; }
+
+    [ProtoMember(3)]
+    public bool EnableBoatableBarrels { get; set; }
+}

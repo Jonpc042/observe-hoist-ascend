@@ -13,7 +13,8 @@ internal readonly record struct CargoFixCandidate(
     int ProtocolVersion,
     bool EnableStowedCrateControlFixes,
     bool EnableStowedOpenCrateContentsRender,
-    bool EnableBoatableBarrels);
+    bool EnableBoatableBarrels,
+    bool EnableStowedContainerInfoText = true);
 
 internal readonly record struct CargoFixElectionResult(
     string WinnerModId,
@@ -21,7 +22,8 @@ internal readonly record struct CargoFixElectionResult(
     int WinningProtocolVersion,
     bool EnableStowedCrateControlFixes,
     bool EnableStowedOpenCrateContentsRender,
-    bool EnableBoatableBarrels);
+    bool EnableBoatableBarrels,
+    bool EnableStowedContainerInfoText = true);
 
 /// <summary>
 /// Pure deterministic election across loaded hosts compiling the shared CargoFix source.
@@ -40,6 +42,7 @@ internal static class CargoFixElection
         bool crateFixes = false;
         bool crateRender = false;
         bool boatableBarrels = false;
+        bool infoText = false;
 
         for (int i = 0; i < candidates.Count; i++)
         {
@@ -47,6 +50,7 @@ internal static class CargoFixElection
             crateFixes |= c.EnableStowedCrateControlFixes;
             crateRender |= c.EnableStowedOpenCrateContentsRender;
             boatableBarrels |= c.EnableBoatableBarrels;
+            infoText |= c.EnableStowedContainerInfoText;
 
             if (IsBetterCandidate(c, winner))
             {
@@ -60,7 +64,20 @@ internal static class CargoFixElection
             winner.ProtocolVersion,
             crateFixes,
             crateRender,
-            boatableBarrels);
+            boatableBarrels,
+            infoText);
+    }
+
+    public static CargoFixElectionResult ApplyServerSync(
+        CargoFixElectionResult local,
+        bool serverCrateFixes,
+        bool serverBoatableBarrels)
+    {
+        return local with
+        {
+            EnableStowedCrateControlFixes = serverCrateFixes,
+            EnableBoatableBarrels = serverBoatableBarrels
+        };
     }
 
     private static bool IsBetterCandidate(CargoFixCandidate cand, CargoFixCandidate current)
@@ -89,7 +106,8 @@ internal static class CargoFixElection
             ["protocolVersion"] = candidate.ProtocolVersion,
             ["enableStowedCrateControlFixes"] = candidate.EnableStowedCrateControlFixes,
             ["enableStowedOpenCrateContentsRender"] = candidate.EnableStowedOpenCrateContentsRender,
-            ["enableBoatableBarrels"] = candidate.EnableBoatableBarrels
+            ["enableBoatableBarrels"] = candidate.EnableBoatableBarrels,
+            ["enableStowedContainerInfoText"] = candidate.EnableStowedContainerInfoText
         };
     }
 
@@ -101,7 +119,8 @@ internal static class CargoFixElection
         bool crateFixes = dict.TryGetValue("enableStowedCrateControlFixes", out object? cf) && cf is bool cfb && cfb;
         bool crateRender = dict.TryGetValue("enableStowedOpenCrateContentsRender", out object? cr) && cr is bool crb && crb;
         bool barrels = dict.TryGetValue("enableBoatableBarrels", out object? bb) && bb is bool bbb && bbb;
+        bool infoText = !dict.TryGetValue("enableStowedContainerInfoText", out object? it) || (it is bool itb && itb);
 
-        return new CargoFixCandidate(modId, patchVer, protoVer, crateFixes, crateRender, barrels);
+        return new CargoFixCandidate(modId, patchVer, protoVer, crateFixes, crateRender, barrels, infoText);
     }
 }

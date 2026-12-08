@@ -60,7 +60,8 @@ internal sealed class CargoFixRuntime
             CargoFixConstants.ProtocolVersion,
             config.EnableStowedCrateControlFixes,
             config.EnableStowedOpenCrateContentsRender,
-            config.EnableBoatableBarrels);
+            config.EnableBoatableBarrels,
+            config.EnableStowedContainerInfoText);
 
         list.Add(CargoFixElection.ToBclDictionary(candidate));
     }
@@ -87,7 +88,8 @@ internal sealed class CargoFixRuntime
                 CargoFixConstants.ProtocolVersion,
                 true,
                 true,
-                false));
+                false,
+                true));
         }
 
         Election = CargoFixElection.ElectWinner(candidates);
@@ -116,11 +118,12 @@ internal sealed class CargoFixRuntime
             h => CargoFixHarmonyPatches.Apply(h, api.Logger));
 
         api.Logger.Notification(
-            "[{0}] Elected CargoFix owner (v{1}, crateFixes={2}, crateRender={3}, boatableBarrels={4}).",
+            "[{0}] Elected CargoFix owner (v{1}, crateFixes={2}, crateRender={3}, infoText={4}, boatableBarrels={5}).",
             hostModId,
             Election.WinningPatchVersion,
             Election.EnableStowedCrateControlFixes,
             Election.EnableStowedOpenCrateContentsRender,
+            Election.EnableStowedContainerInfoText,
             Election.EnableBoatableBarrels);
     }
 
@@ -145,11 +148,50 @@ internal sealed class CargoFixRuntime
     {
         if (!isWinner) return;
 
+        sapi.Event.PlayerNowPlaying += OnPlayerNowPlaying;
+
         if (Election.EnableBoatableBarrels)
         {
             sapi.Event.PlayerDisconnect += OnPlayerDisconnect;
             barrelTickListenerId = sapi.Event.RegisterGameTickListener(_ => TickLoadedCarrierBarrels(sapi), 3000);
         }
+    }
+
+    private void OnPlayerNowPlaying(IServerPlayer byPlayer)
+    {
+        if (isWinner && byPlayer != null)
+        {
+            Network.SendConfigSyncToPlayer(byPlayer, Election);
+        }
+    }
+
+    public void ApplyServerSyncedConfig(CargoFixConfigSyncPacket packet)
+    {
+        if (!isWinner || api is not ICoreClientAPI || packet == null) return;
+
+        Election = CargoFixElection.ApplyServerSync(
+            Election,
+            packet.EnableStowedCrateControlFixes,
+            packet.EnableBoatableBarrels);
+
+        if (api.ObjectCache.TryGetValue(CargoFixConstants.ObjectCacheActiveRuntimeKey, out object? rawMap)
+            && rawMap is Dictionary<string, object> map)
+        {
+            map["enableCrateFixes"] = Election.EnableStowedCrateControlFixes;
+            map["enableBoatableBarrels"] = Election.EnableBoatableBarrels;
+        }
+
+        if (Election.EnableBoatableBarrels)
+        {
+            AttachBoatableBarrelBehavior(api);
+            PatchVanillaSailboatBarrelSlots(api);
+        }
+
+        api.Logger.Notification(
+            "[{0}] Applied server CargoFix config sync (crateFixes={1}, boatableBarrels={2}).",
+            hostModId,
+            Election.EnableStowedCrateControlFixes,
+            Election.EnableBoatableBarrels);
     }
 
     private void OnPlayerDisconnect(IServerPlayer byPlayer)
@@ -263,6 +305,7 @@ internal sealed class CargoFixRuntime
             ["enableCrateFixes"] = Election.EnableStowedCrateControlFixes,
             ["enableCrateRender"] = Election.EnableStowedOpenCrateContentsRender,
             ["enableBoatableBarrels"] = Election.EnableBoatableBarrels,
+            ["enableContainerInfoText"] = Election.EnableStowedContainerInfoText,
             ["isCrateStackEmpty"] = new System.Func<ItemStack?, bool>(StowedCrateService.IsCrateStackEmpty),
             ["tryTransferCrateItems"] = new System.Func<ICoreServerAPI, Entity, int, ItemSlot?, IPlayer?, bool, bool, ItemSlot?, bool>(StowedCrateService.TryTransferCrateItems),
             ["tryGetStowedInteractionHelp"] = new System.Func<IClientWorldAccessor, ItemSlot, bool, WorldInteraction[]?>((w, s, inc) =>
@@ -315,8 +358,9 @@ internal sealed class CargoFixRuntime
         bool crateFix = map.TryGetValue("enableCrateFixes", out object? cf) && cf is bool cfb && cfb;
         bool crateRender = map.TryGetValue("enableCrateRender", out object? cr) && cr is bool crb && crb;
         bool barrels = map.TryGetValue("enableBoatableBarrels", out object? bb) && bb is bool bbb && bbb;
+        bool infoText = !map.TryGetValue("enableContainerInfoText", out object? it) || (it is bool itb && itb);
 
-        election = new CargoFixElectionResult(winner, patchVer, protoVer, crateFix, crateRender, barrels);
+        election = new CargoFixElectionResult(winner, patchVer, protoVer, crateFix, crateRender, barrels, infoText);
         return true;
     }
 
@@ -353,6 +397,10 @@ internal sealed class CargoFixRuntime
             {
                 sapi.Event.UnregisterGameTickListener(barrelTickListenerId);
                 barrelTickListenerId = 0;
+            }
+            if (isWinner)
+            {
+                sapi.Event.PlayerNowPlaying -= OnPlayerNowPlaying;
             }
             if (isWinner && Election.EnableBoatableBarrels)
             {

@@ -46,5 +46,5 @@ Fixes for vanilla *Vintage Story* stowed-container bugs (such as stowed crate co
    - Patches are applied on first acquire (or upgraded if a higher `patchVersion` arrives) and `UnpatchAll` runs **only when `refCount` returns to `0`** during `Dispose()`. Every Harmony patch checks an O(1) active-world flag in `api.ObjectCache` so unopted/vanilla servers are unaffected.
 
 4. **Wire & Save-Data Forward Compatibility:**
-   - Dedicated network channel `"oha:cargofix"` with strictly append-only message registration order and append-only Protobuf `[ProtoMember]` tags.
+   - Dedicated network channel `"oha:cargofix"` with strictly append-only message registration order and append-only Protobuf `[ProtoMember]` tags (`CargoFixConfigSyncPacket` #4 pushes the server's active `EnableStowedCrateControlFixes` and `EnableBoatableBarrels` flags to joining clients on `PlayerNowPlaying` while preserving each client's local render preference).
    - Stowed barrel state uses the neutral attribute key `"ohaBarrelTree"` with transparent read-fallback for legacy `"mechanicaBarrelTree"` saves.
