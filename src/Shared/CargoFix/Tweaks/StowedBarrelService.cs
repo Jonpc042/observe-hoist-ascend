@@ -35,9 +35,11 @@ internal sealed class StowedBarrelService
         public InventoryGeneric Inventory { get; }
         public bool Sealed { get; set; }
         public double SealedSinceTotalHours { get; set; }
+        public string? SealedRecipeCode { get; set; }
         public BarrelRecipe? CurrentRecipe { get; set; }
         public int CurrentOutSize { get; set; }
         public bool IgnoreSlotChange { get; set; }
+        public IPlayer? ActivePlayer { get; set; }
         public bool CanSeal => CurrentRecipe != null && CurrentRecipe.SealHours > 0;
 
         public StowedBarrelSession(long entityId, int slotIndex, ICoreAPI api, int capacityLitres)
@@ -100,15 +102,15 @@ internal sealed class StowedBarrelService
             ?? stack.Attributes.GetBytes(CargoFixConstants.LegacyBarrelTreeAttributeKey, null);
     }
 
-    public static StowedBarrelSession CreateAndLoadSession(ICoreAPI api, long entityId, int slotIndex, ItemStack barrelStack)
+    public static StowedBarrelSession CreateAndLoadSession(ICoreAPI api, long entityId, int slotIndex, ItemStack barrelStack, IPlayer? forPlayer = null)
     {
         int capacity = barrelStack?.Block?.Attributes?["capacityLitres"]?.AsInt(50) ?? 50;
         var session = new StowedBarrelSession(entityId, slotIndex, api, capacity);
-        LoadFromStack(api, barrelStack!, session);
+        LoadFromStack(api, barrelStack!, session, forPlayer);
         return session;
     }
 
-    public static void LoadFromStack(ICoreAPI api, ItemStack barrelStack, StowedBarrelSession target)
+    public static void LoadFromStack(ICoreAPI api, ItemStack barrelStack, StowedBarrelSession target, IPlayer? forPlayer = null)
     {
         if (barrelStack == null || target == null) return;
 
@@ -142,7 +144,7 @@ internal sealed class StowedBarrelService
             if (invTree != null)
             {
                 target.Inventory.FromTreeAttributes(invTree);
-                if (api.World != null)
+                if (api?.World != null)
                 {
                     target.Inventory.ResolveBlocksOrItems();
                 }
@@ -150,13 +152,14 @@ internal sealed class StowedBarrelService
 
             target.Sealed = (tree?.GetBool("sealed") == true) || (barrelStack.Attributes?.GetBool("sealed") == true);
             target.SealedSinceTotalHours = tree?.GetDouble("sealedSinceTotalHours", 0.0) ?? 0.0;
+            target.SealedRecipeCode = target.Sealed ? tree?.GetString("sealedRecipeCode") : null;
         }
         finally
         {
             target.IgnoreSlotChange = false;
         }
 
-        EvaluateRecipes(api, target, allowCraft: false);
+        EvaluateRecipes(api, target, allowCraft: false, forPlayer: forPlayer);
     }
 
     public static void SaveToStack(ItemStack barrelStack, StowedBarrelSession session)
@@ -182,6 +185,14 @@ internal sealed class StowedBarrelService
         tree.SetString("forBlockCode", blockCode);
         tree.SetBool("sealed", session.Sealed);
         tree.SetDouble("sealedSinceTotalHours", session.SealedSinceTotalHours);
+        if (session.Sealed && !string.IsNullOrEmpty(session.SealedRecipeCode))
+        {
+            tree.SetString("sealedRecipeCode", session.SealedRecipeCode);
+        }
+        else
+        {
+            tree.RemoveAttribute("sealedRecipeCode");
+        }
 
         var invTree = new TreeAttribute();
         session.Inventory.ToTreeAttributes(invTree);
@@ -192,59 +203,181 @@ internal sealed class StowedBarrelService
         barrelStack.Attributes.SetBool("sealed", session.Sealed);
     }
 
-    public static bool EvaluateRecipes(ICoreAPI api, StowedBarrelSession session, bool allowCraft)
+    public static bool EvaluateRecipes(ICoreAPI api, StowedBarrelSession session, bool allowCraft, IPlayer? forPlayer = null)
     {
         if (api == null || session == null) return false;
+        return EvaluateRecipeList(api, api.GetBarrelRecipes(), session, allowCraft, forPlayer);
+    }
+
+    internal static (bool Matched, int OutSize) MatchRecipeForPlayer(BarrelRecipe recipe, ItemSlot[] inputSlots, IPlayer? forPlayer)
+    {
+        if (forPlayer != null)
+        {
+            if (forPlayer.Entity?.Api != null)
+            {
+                bool matched = recipe.Matches(forPlayer, inputSlots, out int outSize);
+                return (matched, outSize);
+            }
+
+            if (!string.IsNullOrEmpty(recipe.RequiresTrait))
+            {
+                return (false, 0);
+            }
+        }
+
+        bool fallbackMatched = recipe.Matches(inputSlots, out int fallbackOutSize);
+        return (fallbackMatched, fallbackOutSize);
+    }
+
+    internal static bool EvaluateRecipeList(
+        ICoreAPI? api,
+        IReadOnlyList<BarrelRecipe>? recipes,
+        StowedBarrelSession session,
+        bool allowCraft,
+        IPlayer? forPlayer = null,
+        System.Func<BarrelRecipe, ItemSlot[], IPlayer?, (bool Matched, int OutSize)>? recipeMatcher = null)
+    {
+        if (session == null) return false;
 
         ItemSlot[] inputSlots = { session.Inventory[0], session.Inventory[1] };
         session.CurrentRecipe = null;
         session.CurrentOutSize = 0;
 
-        bool changed = false;
-        List<BarrelRecipe>? recipes = api.GetBarrelRecipes();
-        if (recipes != null)
+        if (recipes == null || recipes.Count == 0) return false;
+
+        System.Func<BarrelRecipe, ItemSlot[], IPlayer?, (bool Matched, int OutSize)> matcher = recipeMatcher ?? MatchRecipeForPlayer;
+
+        if (forPlayer != null)
         {
             for (int i = 0; i < recipes.Count; i++)
             {
                 BarrelRecipe recipe = recipes[i];
-                if (!recipe.Matches(inputSlots, out int outSize)) continue;
-
-                if (recipe.SealHours > 0)
-                {
-                    session.CurrentRecipe = recipe;
-                    session.CurrentOutSize = outSize;
-
-                    if (session.Sealed && allowCraft && api.Side == EnumAppSide.Server && api.World?.Calendar != null)
-                    {
-                        double elapsed = api.World.Calendar.TotalHours - session.SealedSinceTotalHours;
-                        if (recipe.TryCraftNow(api, elapsed, inputSlots))
-                        {
-                            session.Sealed = false;
-                            session.Inventory[0].MarkDirty();
-                            session.Inventory[1].MarkDirty();
-                            changed = true;
-                        }
-                    }
-                    return changed;
-                }
-                else
-                {
-                    if (allowCraft && api.Side == EnumAppSide.Server)
-                    {
-                        if (recipe.TryCraftNow(api, 0, inputSlots))
-                        {
-                            session.Sealed = false;
-                            session.Inventory[0].MarkDirty();
-                            session.Inventory[1].MarkDirty();
-                            changed = true;
-                        }
-                    }
-                    return changed;
-                }
+                (bool matched, int outSize) = matcher(recipe, inputSlots, forPlayer);
+                if (!matched) continue;
+                return ApplyMatchedRecipe(api, session, recipe, outSize, inputSlots, allowCraft);
             }
+
+            return false;
         }
 
-        return changed;
+        if (session.Sealed)
+        {
+            if (!string.IsNullOrEmpty(session.SealedRecipeCode))
+            {
+                for (int i = 0; i < recipes.Count; i++)
+                {
+                    BarrelRecipe recipe = recipes[i];
+                    if (recipe.SealHours <= 0 || !string.Equals(recipe.Code, session.SealedRecipeCode, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    (bool matched, int outSize) = matcher(recipe, inputSlots, null);
+                    if (!matched) continue;
+                    return ApplyMatchedRecipe(api, session, recipe, outSize, inputSlots, allowCraft);
+                }
+
+                for (int i = 0; i < recipes.Count; i++)
+                {
+                    BarrelRecipe recipe = recipes[i];
+                    if (recipe.SealHours <= 0 || !string.IsNullOrEmpty(recipe.RequiresTrait))
+                    {
+                        continue;
+                    }
+
+                    (bool matched, int outSize) = matcher(recipe, inputSlots, null);
+                    if (!matched) continue;
+                    return ApplyMatchedRecipe(api, session, recipe, outSize, inputSlots, allowCraft);
+                }
+
+                return false;
+            }
+
+            for (int i = 0; i < recipes.Count; i++)
+            {
+                BarrelRecipe recipe = recipes[i];
+                if (recipe.SealHours <= 0) continue;
+
+                (bool matched, int outSize) = matcher(recipe, inputSlots, null);
+                if (!matched) continue;
+                return ApplyMatchedRecipe(api, session, recipe, outSize, inputSlots, allowCraft);
+            }
+
+            return false;
+        }
+
+        for (int i = 0; i < recipes.Count; i++)
+        {
+            BarrelRecipe recipe = recipes[i];
+            if (recipe.SealHours <= 0 || !string.IsNullOrEmpty(recipe.RequiresTrait))
+            {
+                continue;
+            }
+
+            (bool matched, int outSize) = matcher(recipe, inputSlots, null);
+            if (!matched) continue;
+            return ApplyMatchedRecipe(api, session, recipe, outSize, inputSlots, allowCraft);
+        }
+
+        return false;
+    }
+
+    private static bool ApplyMatchedRecipe(
+        ICoreAPI? api,
+        StowedBarrelSession session,
+        BarrelRecipe recipe,
+        int outSize,
+        ItemSlot[] inputSlots,
+        bool allowCraft)
+    {
+        if (recipe.SealHours > 0)
+        {
+            session.CurrentRecipe = recipe;
+            session.CurrentOutSize = outSize;
+
+            if (session.Sealed && allowCraft && api?.Side == EnumAppSide.Server && api.World?.Calendar != null)
+            {
+                double elapsed = api.World.Calendar.TotalHours - session.SealedSinceTotalHours;
+                return TryCraftMatchedRecipe(api, session, recipe, elapsed, inputSlots);
+            }
+
+            return false;
+        }
+
+        if (allowCraft && api?.Side == EnumAppSide.Server)
+        {
+            return TryCraftMatchedRecipe(api, session, recipe, 0.0, inputSlots);
+        }
+
+        return false;
+    }
+
+    private static bool TryCraftMatchedRecipe(
+        ICoreAPI api,
+        StowedBarrelSession session,
+        BarrelRecipe recipe,
+        double sealedHours,
+        ItemSlot[] inputSlots)
+    {
+        bool prevIgnore = session.IgnoreSlotChange;
+        session.IgnoreSlotChange = true;
+        try
+        {
+            if (!recipe.TryCraftNow(api, sealedHours, inputSlots))
+            {
+                return false;
+            }
+
+            session.Sealed = false;
+            session.SealedRecipeCode = null;
+            session.Inventory[0].MarkDirty();
+            session.Inventory[1].MarkDirty();
+            return true;
+        }
+        finally
+        {
+            session.IgnoreSlotChange = prevIgnore;
+        }
     }
 
     public static string FormatSealedDurationLine(
@@ -308,7 +441,16 @@ internal sealed class StowedBarrelService
         if (barrelSlot == null || barrelSlot.Empty || barrelSlot.Itemstack?.Block is not BlockBarrel) return false;
 
         StowedBarrelSession session = GetOrCreateServerSession(world.Api, entity, slotIndex, barrelSlot.Itemstack);
-        bool changed = EvaluateRecipes(world.Api, session, allowCraft: true);
+        if (!session.Sealed)
+        {
+            if (!HasAnyOpened(session.Inventory))
+            {
+                serverSessions.Remove(new SessionKey(entity.EntityId, slotIndex));
+            }
+            return false;
+        }
+
+        bool changed = EvaluateRecipes(world.Api, session, allowCraft: true, forPlayer: null);
         if (!changed)
         {
             if (!HasAnyOpened(session.Inventory))
@@ -391,9 +533,11 @@ internal sealed class StowedBarrelService
         if (barrelSlot.Empty || barrelSlot.Itemstack?.Block is not BlockBarrel blockBarrel) return false;
 
         StowedBarrelSession session = GetOrCreateServerSession(sapi, entity, slotIndex, barrelSlot.Itemstack);
+        IPlayer? prevActivePlayer = session.ActivePlayer;
+        session.ActivePlayer = player;
         try
         {
-            if (EvaluateRecipes(sapi, session, allowCraft: true))
+            if (session.Sealed && EvaluateRecipes(sapi, session, allowCraft: true, forPlayer: null))
             {
                 SaveToStack(barrelSlot.Itemstack, session);
                 barrelSlot.MarkDirty();
@@ -446,13 +590,14 @@ internal sealed class StowedBarrelService
                                 {
                                     liquidSlot.Itemstack.StackSize += moved;
                                 }
+
+                                liquidSlot.MarkDirty();
                             }
                             finally
                             {
                                 session.IgnoreSlotChange = false;
                             }
 
-                            liquidSlot.MarkDirty();
                             blockBarrel.SplitStackAndPerformAction(actingEntity, hotbarSlot, stack =>
                             {
                                 objLso.TryTakeContent(stack, moved);
@@ -489,13 +634,14 @@ internal sealed class StowedBarrelService
                             {
                                 liquidSlot.Itemstack = null;
                             }
+
+                            liquidSlot.MarkDirty();
                         }
                         finally
                         {
                             session.IgnoreSlotChange = false;
                         }
 
-                        liquidSlot.MarkDirty();
                         blockBarrel.DoLiquidMovedEffects(player, particlesStack, moved, BlockLiquidContainerBase.EnumLiquidDirection.Fill);
                         movedAny = true;
                     }
@@ -504,7 +650,7 @@ internal sealed class StowedBarrelService
 
             if (!movedAny) return false;
 
-            EvaluateRecipes(sapi, session, allowCraft: true);
+            EvaluateRecipes(sapi, session, allowCraft: true, forPlayer: player);
             SaveToStack(barrelSlot.Itemstack, session);
             barrelSlot.MarkDirty();
             attachable.storeInv();
@@ -514,6 +660,7 @@ internal sealed class StowedBarrelService
         }
         finally
         {
+            session.ActivePlayer = prevActivePlayer;
             if (!HasAnyOpened(session.Inventory))
             {
                 serverSessions.Remove(new SessionKey(entity.EntityId, slotIndex));
@@ -557,7 +704,7 @@ internal sealed class StowedBarrelService
         if (localId == LocalPacketOpen)
         {
             StowedBarrelSession session = GetOrCreateServerSession(sapi, entity, slotIndex, barrelSlot.Itemstack);
-            if (EvaluateRecipes(sapi, session, allowCraft: true))
+            if (session.Sealed && EvaluateRecipes(sapi, session, allowCraft: true, forPlayer: null))
             {
                 SaveToStack(barrelSlot.Itemstack, session);
                 barrelSlot.MarkDirty();
@@ -571,6 +718,7 @@ internal sealed class StowedBarrelService
                 return;
             }
 
+            EvaluateRecipes(sapi, session, allowCraft: false, forPlayer: player);
             player.InventoryManager?.OpenInventory(session.Inventory);
             return;
         }
@@ -592,8 +740,21 @@ internal sealed class StowedBarrelService
             StowedBarrelSession session = GetOrCreateServerSession(sapi, entity, slotIndex, barrelSlot.Itemstack);
             if (!session.Sealed)
             {
-                session.Inventory.InvNetworkUtil?.HandleClientPacket(player, localId, data);
-                EvaluateRecipes(sapi, session, allowCraft: true);
+                IPlayer? prevActivePlayer = session.ActivePlayer;
+                bool prevIgnore = session.IgnoreSlotChange;
+                session.ActivePlayer = player;
+                session.IgnoreSlotChange = true;
+                try
+                {
+                    session.Inventory.InvNetworkUtil?.HandleClientPacket(player, localId, data);
+                }
+                finally
+                {
+                    session.IgnoreSlotChange = prevIgnore;
+                    session.ActivePlayer = prevActivePlayer;
+                }
+
+                EvaluateRecipes(sapi, session, allowCraft: true, forPlayer: player);
                 SaveToStack(barrelSlot.Itemstack, session);
                 barrelSlot.MarkDirty();
                 onRequireSave?.Invoke();
@@ -617,14 +778,15 @@ internal sealed class StowedBarrelService
         EntityBehaviorAttachable attachable,
         Action? onRequireSave)
     {
-        if (sapi?.World == null || barrelSlot.Empty || barrelSlot.Itemstack?.Block is not BlockBarrel) return false;
+        if (sapi?.World == null || player == null || barrelSlot.Empty || barrelSlot.Itemstack?.Block is not BlockBarrel) return false;
 
         StowedBarrelSession session = GetOrCreateServerSession(sapi, entity, slotIndex, barrelSlot.Itemstack);
-        EvaluateRecipes(sapi, session, allowCraft: false);
+        EvaluateRecipes(sapi, session, allowCraft: false, forPlayer: player);
         if (session.Sealed || !session.CanSeal) return false;
 
         session.Sealed = true;
         session.SealedSinceTotalHours = sapi.World.Calendar.TotalHours;
+        session.SealedRecipeCode = session.CurrentRecipe?.Code;
 
         SaveToStack(barrelSlot.Itemstack, session);
         barrelSlot.MarkDirty();
@@ -814,7 +976,7 @@ internal sealed class StowedBarrelService
             ItemSlot slot = attachable.Inventory[slotIndex];
             if (slot.Empty || slot.Itemstack?.Block is not BlockBarrel) return;
 
-            EvaluateRecipes(api, session, allowCraft: true);
+            EvaluateRecipes(api, session, allowCraft: true, forPlayer: session.ActivePlayer);
             SaveToStack(slot.Itemstack, session);
             slot.MarkDirty();
             attachable.storeInv();

@@ -45,7 +45,7 @@ internal sealed class GuiDialogStowedBarrel : GuiDialogGeneric
         this.runtime = runtime;
         this.entity = entity;
         this.slotIndex = slotIndex;
-        session = StowedBarrelService.CreateAndLoadSession(capi, entity.EntityId, slotIndex, initialStack);
+        session = StowedBarrelService.CreateAndLoadSession(capi, entity.EntityId, slotIndex, initialStack, capi.World?.Player);
     }
 
     private void SetupDialog()
@@ -179,7 +179,9 @@ internal sealed class GuiDialogStowedBarrel : GuiDialogGeneric
 
     private bool OnSealClick()
     {
-        if (session.Sealed || !session.CanSeal) return true;
+        if (session.Sealed) return true;
+        StowedBarrelService.EvaluateRecipes(capi, session, allowCraft: false, forPlayer: capi.World?.Player);
+        if (!session.CanSeal) return true;
 
         session.Sealed = true;
         capi.Network.SendEntityPacket(entity.EntityId, BasePacketOffset + StowedBarrelService.LocalPacketSeal);
@@ -201,7 +203,7 @@ internal sealed class GuiDialogStowedBarrel : GuiDialogGeneric
     private void OnSlotModified(int _)
     {
         if (ignoringSlotReload) return;
-        StowedBarrelService.EvaluateRecipes(capi, session, allowCraft: false);
+        StowedBarrelService.EvaluateRecipes(capi, session, allowCraft: false, forPlayer: capi.World?.Player);
         UpdateContents();
     }
 
@@ -230,7 +232,7 @@ internal sealed class GuiDialogStowedBarrel : GuiDialogGeneric
         ignoringSlotReload = true;
         try
         {
-            StowedBarrelService.LoadFromStack(capi, slot.Itemstack, session);
+            StowedBarrelService.LoadFromStack(capi, slot.Itemstack, session, capi.World?.Player);
         }
         finally
         {

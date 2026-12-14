@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Mechanica.Blocks;
 using Mechanica.Cargo;
 using Mechanica.Client;
@@ -1492,6 +1494,8 @@ public static class MechanicaSmokeTestSuite
         Assert(completedSession.Inventory[0].Itemstack?.Collectible?.Code.ToString() == "game:hide-prepared-small",
             $"Expected stowed barrel output game:hide-prepared-small, got {completedSession.Inventory[0].Itemstack?.Collectible?.Code}");
 
+        RunStowedBarrelTraitLockAssertions(sapi, boat, boatAttach, barrelBlock, plankItem, waterItem);
+
         boatAttach.Inventory[10].Itemstack = null;
         boatAttach.Inventory[10].MarkDirty();
         boatAttach.storeInv();
@@ -1558,6 +1562,147 @@ public static class MechanicaSmokeTestSuite
         {
             throw new InvalidOperationException("SmokeTest assertion failed: " + message);
         }
+    }
+
+    private static void RunStowedBarrelTraitLockAssertions(
+        ICoreServerAPI sapi,
+        Entity boat,
+        EntityBehaviorAttachable boatAttach,
+        Block barrelBlock,
+        Item plankItem,
+        Item waterItem)
+    {
+        Item stickItem = RequireItem(sapi.World, "game:stick");
+        Item ingotItem = RequireItem(sapi.World, "game:ingot-copper");
+
+        var timedLockedRecipe = new BarrelRecipe
+        {
+            Code = "mechanica:smoketest-clothier-timed",
+            SealHours = 24.0,
+            RequiresTrait = "clothier",
+            Ingredients = new[]
+            {
+                new BarrelRecipeIngredient { Type = EnumItemClass.Item, Code = plankItem.Code, Quantity = 1 },
+                new BarrelRecipeIngredient { Type = EnumItemClass.Item, Code = waterItem.Code, Litres = 1f }
+            },
+            Output = new BarrelOutputStack { Type = EnumItemClass.Item, Code = stickItem.Code, StackSize = 1 }
+        };
+        var instantLockedRecipe = new BarrelRecipe
+        {
+            Code = "mechanica:smoketest-clothier-instant",
+            SealHours = 0.0,
+            RequiresTrait = "clothier",
+            Ingredients = new[]
+            {
+                new BarrelRecipeIngredient { Type = EnumItemClass.Item, Code = ingotItem.Code, Quantity = 1 },
+                new BarrelRecipeIngredient { Type = EnumItemClass.Item, Code = waterItem.Code, Litres = 1f }
+            },
+            Output = new BarrelOutputStack { Type = EnumItemClass.Item, Code = stickItem.Code, StackSize = 1 }
+        };
+
+        Assert(timedLockedRecipe.Resolve(sapi.World, "MechanicaSmokeTest timedLockedRecipe"),
+            "Failed to resolve synthetic timed trait-locked barrel recipe");
+        Assert(instantLockedRecipe.Resolve(sapi.World, "MechanicaSmokeTest instantLockedRecipe"),
+            "Failed to resolve synthetic instant trait-locked barrel recipe");
+
+        List<BarrelRecipe> barrelRecipes = sapi.GetBarrelRecipes();
+        barrelRecipes.Insert(0, instantLockedRecipe);
+        barrelRecipes.Insert(0, timedLockedRecipe);
+
+        try
+        {
+            IServerPlayer commoner = CreateSmokeTestServerPlayer(sapi, "commoner", "smoketest-commoner");
+            IServerPlayer tailor = CreateSmokeTestServerPlayer(sapi, "tailor", "smoketest-tailor");
+            var barrelService = new StowedBarrelService(new CargoFixRuntime());
+
+            // 1. Timed trait-locked recipe
+            boatAttach.Inventory[10].Itemstack = new ItemStack(barrelBlock);
+            var timedInit = StowedBarrelService.CreateAndLoadSession(sapi, boat.EntityId, 10, boatAttach.Inventory[10].Itemstack!);
+            timedInit.Inventory[0].Itemstack = new ItemStack(plankItem, 1);
+            timedInit.Inventory[1].Itemstack = new ItemStack(waterItem, 100);
+            StowedBarrelService.SaveToStack(boatAttach.Inventory[10].Itemstack!, timedInit);
+            boatAttach.Inventory[10].MarkDirty();
+
+            var commonerTimed = StowedBarrelService.CreateAndLoadSession(sapi, boat.EntityId, 10, boatAttach.Inventory[10].Itemstack!, commoner);
+            Assert(!commonerTimed.CanSeal && commonerTimed.CurrentRecipe == null,
+                "Commoner without clothier trait must NOT match clothier-locked timed barrel recipe");
+            Assert(!barrelService.TrySealBarrel(sapi, commoner, boat, 10, boatAttach.Inventory[10], boatAttach, null),
+                "Commoner must NOT be allowed to seal clothier-locked stowed barrel recipe");
+            Assert(!barrelService.TrySealBarrel(sapi, null, boat, 10, boatAttach.Inventory[10], boatAttach, null),
+                "Null player must NOT be allowed to seal stowed barrel");
+
+            var tailorTimed = StowedBarrelService.CreateAndLoadSession(sapi, boat.EntityId, 10, boatAttach.Inventory[10].Itemstack!, tailor);
+            Assert(tailorTimed.CanSeal && tailorTimed.CurrentRecipe == timedLockedRecipe,
+                "Tailor with clothier trait must match clothier-locked timed barrel recipe");
+            Assert(barrelService.TrySealBarrel(sapi, tailor, boat, 10, boatAttach.Inventory[10], boatAttach, null),
+                "Tailor with clothier trait must be able to seal clothier-locked stowed barrel recipe");
+            Assert(boatAttach.Inventory[10].Itemstack!.Attributes.GetBool("sealed"),
+                "Stowed barrel stack must be sealed after tailor seals trait-locked recipe");
+
+            var sealedLoaded = StowedBarrelService.CreateAndLoadSession(sapi, boat.EntityId, 10, boatAttach.Inventory[10].Itemstack!);
+            Assert(sealedLoaded.SealedRecipeCode == timedLockedRecipe.Code,
+                $"Sealed stowed barrel must persist sealedRecipeCode '{timedLockedRecipe.Code}', got '{sealedLoaded.SealedRecipeCode}'");
+            sealedLoaded.SealedSinceTotalHours = sapi.World.Calendar.TotalHours - 25.0;
+            StowedBarrelService.SaveToStack(boatAttach.Inventory[10].Itemstack!, sealedLoaded);
+            boatAttach.Inventory[10].MarkDirty();
+
+            CargoFixBridge.TickVehicleBarrels(boat);
+
+            Assert(!boatAttach.Inventory[10].Itemstack!.Attributes.GetBool("sealed"),
+                "Completed trait-locked stowed barrel recipe must auto-unseal on tick");
+            var timedResult = StowedBarrelService.CreateAndLoadSession(sapi, boat.EntityId, 10, boatAttach.Inventory[10].Itemstack!);
+            Assert(timedResult.Inventory[0].Itemstack?.Collectible?.Code.ToString() == "game:stick",
+                $"Expected timed trait-locked output game:stick, got {timedResult.Inventory[0].Itemstack?.Collectible?.Code}");
+
+            // 2. Instant trait-locked recipe
+            boatAttach.Inventory[10].Itemstack = new ItemStack(barrelBlock);
+            var instantSession = StowedBarrelService.CreateAndLoadSession(sapi, boat.EntityId, 10, boatAttach.Inventory[10].Itemstack!);
+            instantSession.Inventory[0].Itemstack = new ItemStack(ingotItem, 1);
+            instantSession.Inventory[1].Itemstack = new ItemStack(waterItem, 100);
+            StowedBarrelService.SaveToStack(boatAttach.Inventory[10].Itemstack!, instantSession);
+            boatAttach.Inventory[10].MarkDirty();
+
+            Assert(!StowedBarrelService.EvaluateRecipes(sapi, instantSession, allowCraft: true, forPlayer: null),
+                "Null player must NOT craft instant stowed barrel recipe");
+            Assert(!StowedBarrelService.EvaluateRecipes(sapi, instantSession, allowCraft: true, forPlayer: commoner),
+                "Commoner without clothier trait must NOT craft instant trait-locked stowed barrel recipe");
+            Assert(instantSession.Inventory[0].Itemstack?.Collectible?.Code.ToString() == "game:ingot-copper",
+                "Unauthorized instant recipe evaluation must leave input intact");
+
+            Assert(StowedBarrelService.EvaluateRecipes(sapi, instantSession, allowCraft: true, forPlayer: tailor),
+                "Tailor with clothier trait must craft instant trait-locked stowed barrel recipe");
+            Assert(instantSession.Inventory[0].Itemstack?.Collectible?.Code.ToString() == "game:stick",
+                $"Expected instant trait-locked output game:stick, got {instantSession.Inventory[0].Itemstack?.Collectible?.Code}");
+        }
+        finally
+        {
+            barrelRecipes.Remove(timedLockedRecipe);
+            barrelRecipes.Remove(instantLockedRecipe);
+        }
+    }
+
+    private static IServerPlayer CreateSmokeTestServerPlayer(ICoreServerAPI sapi, string characterClass, string playerUid)
+    {
+        var entityPlayer = new EntityPlayer();
+        entityPlayer.Api = sapi;
+        entityPlayer.WatchedAttributes.SetString("characterClass", characterClass);
+
+        Assembly vsLibAsm = sapi.World.GetType().Assembly;
+        Type serverPlayerType = vsLibAsm.GetType("Vintagestory.Server.ServerPlayer")
+            ?? throw new InvalidOperationException("Vintagestory.Server.ServerPlayer type not found");
+        Type worldDataType = vsLibAsm.GetType("Vintagestory.Server.ServerWorldPlayerData")
+            ?? throw new InvalidOperationException("Vintagestory.Server.ServerWorldPlayerData type not found");
+
+        object worldData = RuntimeHelpers.GetUninitializedObject(worldDataType);
+        const BindingFlags instFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        worldDataType.GetField("Entityplayer", instFlags)!.SetValue(worldData, entityPlayer);
+        worldDataType.GetField("PlayerUID", instFlags)!.SetValue(worldData, playerUid);
+
+        object serverPlayer = RuntimeHelpers.GetUninitializedObject(serverPlayerType);
+        serverPlayerType.GetField("server", instFlags)!.SetValue(serverPlayer, sapi.World);
+        serverPlayerType.GetField("worlddata", instFlags)!.SetValue(serverPlayer, worldData);
+
+        return (IServerPlayer)serverPlayer;
     }
 }
 #endif

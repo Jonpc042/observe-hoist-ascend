@@ -6,7 +6,7 @@ namespace CargoFix.Runtime;
 
 internal static class CargoFixConstants
 {
-    public const int PatchVersion = 2;
+    public const int PatchVersion = 3;
     public const int ProtocolVersion = 1;
 
     public const string StandaloneModId = "cargofix";

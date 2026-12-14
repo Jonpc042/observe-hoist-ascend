@@ -162,7 +162,7 @@ public sealed class CollectibleBehaviorBoatableBarrel : CollectibleBehavior, IAt
         }
 
         CargoFixRuntime? rt = ResolveRuntime(onEntity?.Api);
-        if (onEntity?.World?.Side == EnumAppSide.Server)
+        if (onEntity?.World?.Side == EnumAppSide.Server && itemslot?.Itemstack?.Attributes?.GetBool("sealed") == true)
         {
             rt?.Barrels.TickBarrelSlot(onEntity.World, onEntity, slotIndex, itemslot, saveVehicle: true);
         }
