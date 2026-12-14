@@ -774,21 +774,6 @@ public sealed class EntityBehaviorSailboatDavit : EntityBehavior, ISailboatDavit
         if (!TryGetHoveredDavitSlot(es.SelectionBoxIndex, out int slotIndex, out ItemSailboatDavit? davitItem, out _)
             || davitItem == null)
         {
-            if (es.Entity == entity
-                && CarrierSlotService.TryResolveAttachableSlot(entity, es.SelectionBoxIndex, out _, out ItemSlot? cargoSlot, out _)
-                && cargoSlot != null
-                && !cargoSlot.Empty)
-            {
-                WorldInteraction[]? stowedWis = CargoFixBridge.TryGetStowedInteractionHelp(
-                    world,
-                    cargoSlot,
-                    includeDetachWhenEmpty: true);
-                if (stowedWis != null)
-                {
-                    handled = EnumHandling.PreventSubsequent;
-                    return stowedWis;
-                }
-            }
             return base.GetInteractionHelp(world, es, player, ref handled);
         }
 

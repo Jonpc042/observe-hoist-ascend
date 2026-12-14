@@ -73,26 +73,18 @@ public class MechanicaModSystem : ModSystem
                 return true;
             }
 
-            if (targetEntity is EntityHandCart cart)
+            if (targetEntity is EntityHandCart cart
+                && cart.IsBeingPulled
+                && cart.PullerEntityId == player.EntityId)
             {
-                if (cart.IsBeingPulled && cart.PullerEntityId == player.EntityId)
-                {
-                    return true;
-                }
-
-                ItemSlot? activeHotbar = (api as ICoreClientAPI)?.World?.Player?.InventoryManager?.ActiveHotbarSlot;
-                bool handEmpty = activeHotbar == null || activeHotbar.Empty;
-                if (!cart.IsBeingPulled
-                    && player.Controls.CtrlKey
-                    && handEmpty
-                    && EntityHandCart.IsNonPocketableCargo(cart.GetCargoSlot()))
-                {
-                    return true;
-                }
+                return true;
             }
 
             return false;
         });
+
+        CargoFixBridge.RegisterNonDetachablePredicate(api, (entity, slot) =>
+            Cargo.CargoRegistry.IsNonPocketableCargo(entity?.World, slot));
 
         api.Logger.Notification("[{0}] Initialized on Vintage Story {1} ({2})",
             ModConstants.ModId,

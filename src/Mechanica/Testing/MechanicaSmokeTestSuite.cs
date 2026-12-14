@@ -810,14 +810,56 @@ public static class MechanicaSmokeTestSuite
         var restoredVessel = ba.GetBlockEntity(vesselUnloadPos) as BlockEntityGenericTypedContainer;
         Assert(restoredVessel != null && restoredVessel.Inventory[0].StackSize == 7, "Dolly-unloaded storage vessel must retain exact contents");
 
-        // Parked adjacent unload test (PullerEntityId == 0)
-        Assert(cart.TryDollyAction(null, isLoad: true, hasBlockTarget: true, vesselUnloadPos, 0, out cartErr), $"Reload vessel for parked unload test failed: {cartErr}");
-        Assert(cart.PullerEntityId == 0 && EntityHandCart.IsNonPocketableCargo(cart.GetCargoSlot()), "Loaded vessel in parked cart must count as non-pocketable cargo");
-        BlockPos? parkedAdj = EntityHandCart.FindBestAdjacentUnloadPos(sapi.World, cart, new Vec3d(baseX + 13.5, baseY, baseZ + 3.5), requiresTwoBlocksHigh: false);
-        Assert(parkedAdj != null, "FindBestAdjacentUnloadPos must locate valid adjacent ground for parked cart");
-        Assert(cart.TryDollyAction(null, isLoad: false, hasBlockTarget: true, parkedAdj, 0, out cartErr), $"Parked unload failed: {cartErr}");
-        Assert(cart.IsCargoEmpty && ba.GetBlockEntity(parkedAdj!) is BlockEntityGenericTypedContainer, "Parked unload must place vessel cleanly on adjacent ground");
-        ba.SetBlock(0, parkedAdj!);
+        ba.SetBlock(0, vesselUnloadPos);
+
+        // Verify EntityHandCart chunk-index sync across chunk borders and non-detachable CargoFix predicate
+        double savedCartX = cart.Pos.X;
+        double savedCartY = cart.Pos.InternalY;
+        double savedCartZ = cart.Pos.Z;
+        long oldChunkIdx = cart.InChunkIndex3d;
+        cart.Pos.SetPos(savedCartX + 32.0, savedCartY, savedCartZ);
+        cart.OnGameTick(0.05f);
+        long expectedChunkIdx = sapi.World.ChunkProvider.ChunkIndex3D(cart.Pos);
+        Assert(cart.InChunkIndex3d == expectedChunkIdx && cart.InChunkIndex3d != oldChunkIdx,
+            $"HandCart OnGameTick must sync InChunkIndex3d across chunk borders (expected={expectedChunkIdx}, got={cart.InChunkIndex3d})");
+        cart.Pos.SetPos(savedCartX, savedCartY, savedCartZ);
+        cart.OnGameTick(0.05f);
+
+        Assert(sapi.ObjectCache.TryGetValue(CargoFixConstants.ObjectCacheNonDetachablePredicatesKey, out object? predObj)
+            && predObj is List<System.Func<Entity?, ItemSlot, bool>> predList
+            && predList.Count > 0,
+            "Mechanica must register CargoFix non-detachable slot predicate in ObjectCache");
+        var predicates = (List<System.Func<Entity?, ItemSlot, bool>>)sapi.ObjectCache[CargoFixConstants.ObjectCacheNonDetachablePredicatesKey];
+
+        var emptyCrateStack = new ItemStack(crateBlock);
+        var filledCrateStack = new ItemStack(crateBlock);
+        filledCrateStack.Attributes.GetOrAddTreeAttribute("backpack").GetOrAddTreeAttribute("slots")["slot-0"] = new ItemstackAttribute(new ItemStack(ingotItem, 1));
+        var emptyVesselStack = new ItemStack(vesselBlock);
+        var filledVesselStack = new ItemStack(vesselBlock);
+        filledVesselStack.Attributes.GetOrAddTreeAttribute("backpack").GetOrAddTreeAttribute("slots")["slot-0"] = new ItemstackAttribute(new ItemStack(ingotItem, 2));
+        var emptyBarrelStack = new ItemStack(barrelBlock);
+        var sealedBarrelStack = new ItemStack(barrelBlock);
+        sealedBarrelStack.Attributes.SetBool("sealed", true);
+        Item bellItem = RequireItem(sapi.World, ModConstants.DivingBellCode);
+        var cageStack = new ItemStack(bellItem);
+
+        bool EvalNonDetachable(ItemStack s)
+        {
+            var slot = new DummySlot(s);
+            for (int i = 0; i < predicates.Count; i++)
+            {
+                if (predicates[i](cart, slot)) return true;
+            }
+            return false;
+        }
+
+        Assert(!EvalNonDetachable(emptyCrateStack), "Empty crate must remain detachable");
+        Assert(EvalNonDetachable(filledCrateStack), "Filled crate must be marked non-detachable");
+        Assert(!EvalNonDetachable(emptyVesselStack), "Empty vessel must remain detachable");
+        Assert(EvalNonDetachable(filledVesselStack), "Filled vessel must be marked non-detachable");
+        Assert(!EvalNonDetachable(emptyBarrelStack), "Empty barrel must remain detachable");
+        Assert(EvalNonDetachable(sealedBarrelStack), "Sealed barrel must be marked non-detachable");
+        Assert(EvalNonDetachable(cageStack), "Stowed Diving Bell must be marked non-detachable");
 
         // Dolly test for sealed Diving Bell (preserving seal & air reserve)
         var pitchSlot = new DummySlot(new ItemStack(hotPitchItem, 3));

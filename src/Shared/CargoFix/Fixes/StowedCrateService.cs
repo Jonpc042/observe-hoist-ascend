@@ -220,6 +220,27 @@ internal static class StowedCrateService
         return true;
     }
 
+    public static WorldInteraction[] FilterOutDetachInteractions(WorldInteraction[]? interactions)
+    {
+        if (interactions == null || interactions.Length == 0)
+        {
+            return Array.Empty<WorldInteraction>();
+        }
+
+        var filtered = new List<WorldInteraction>(interactions.Length);
+        for (int i = 0; i < interactions.Length; i++)
+        {
+            WorldInteraction? wi = interactions[i];
+            if (wi == null || string.Equals(wi.ActionLangCode, "attachableentity-detach", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            filtered.Add(wi);
+        }
+
+        return filtered.ToArray();
+    }
+
     public static WorldInteraction[]? TryGetStowedInteractionHelp(
         IClientWorldAccessor world,
         ItemSlot slot,

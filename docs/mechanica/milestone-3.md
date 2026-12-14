@@ -22,7 +22,7 @@ Complete `Mechanica`'s Bronze Age physical logistics and construction loop on *V
   - Occupies both hands (prevents normal item/block tool use while pulling; `Shift` detaches).
   - Reduces movement speed by **25%** (`-0.25` walkspeed modifier) `[TENTATIVE]`.
   - Halves jump height and caps step-up at **0.65m** (substepped horizontal probing cleanly climbs half-slabs, slab-to-block transitions, and vanilla stairs while blocking full `1.0m` ledges) `[TENTATIVE]`.
-- **Dolly Loading / Unloading:** Right-clicking the **Handles** selection box grabs/releases the cart; while pulling (`3.0m` load / `3.6m` unload range), holding `RMB` (**1.50s** `[TENTATIVE]`) atomically loads or unloads Tier 1 Cargo with a wireframe ground/entity preview; parked carts support `Ctrl+RMB` hold beside the Cargo Bed to unload adjacent to the cart.
+- **Dolly Loading / Unloading:** Right-clicking the **Handles** selection box grabs/releases the cart; while pulling (`3.0m` load / `3.6m` unload range), holding `RMB` (**1.50s** `[TENTATIVE]`) atomically loads or unloads Tier 1 Cargo with a wireframe ground/entity preview. Stowed containers in the cart bed follow the exact same `CargoFix` / Sailboat control contract.
 
 ### 2.2 Sailboat Davit (Boat-Mounted Fixture & Hook)
 - **Mounted as a Fixture:** Starts from a crafted Davit Base Mount (`mechanica:sailboatdavit-stage0`) attached into an empty Sailboat `Left/Right Storage 1..4` Cargo Slot as a **Fixture** (limit 1 per boat; never extractable by Hooks or Hand Carts; blocked on Hand Carts).

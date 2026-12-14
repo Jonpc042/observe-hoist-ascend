@@ -4,6 +4,7 @@
 	"tags": ["inanimate", "vehicle"],
 	"weight": 120,
 	"hitboxSize": { "x": 1.18, "y": 1.15 },
+	"selectionBoxSize": { "x": 1.35, "y": 1.70 },
 	"attributes": {
 		"shouldSwivelFromMotion": false
 	},
@@ -17,8 +18,7 @@
 					"attachmentPointCode": "CargoAP",
 					"stepParentTo": {
 						"": { "elementName": "CargoSP" }
-					},
-					"emptyInteractPassThrough": true
+					}
 				},
 				{
 					"code": "Cart Handles",

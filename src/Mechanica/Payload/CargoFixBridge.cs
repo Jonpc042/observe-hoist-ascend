@@ -54,20 +54,6 @@ internal static class CargoFixBridge
         return StowedCrateService.TryTransferCrateItems(sapi, entity, slotIndex, hotbarSlot, player, put, bulk, fallbackReceiveSlot);
     }
 
-    public static WorldInteraction[]? TryGetStowedInteractionHelp(
-        IClientWorldAccessor world,
-        ItemSlot slot,
-        bool includeDetachWhenEmpty)
-    {
-        if (GetActiveMap(world?.Api)?.TryGetValue("tryGetStowedInteractionHelp", out object? fnObj) == true
-            && fnObj is System.Func<IClientWorldAccessor, ItemSlot, bool, WorldInteraction[]?> fn)
-        {
-            return fn(world!, slot, includeDetachWhenEmpty);
-        }
-
-        return StowedCrateService.TryGetStowedInteractionHelp(world!, slot, includeDetachWhenEmpty, includeBarrels: true);
-    }
-
     public static void CloseBarrelSessions(IWorldAccessor? world, Entity? entity, int slotIndex)
     {
         if (GetActiveMap(world?.Api)?.TryGetValue("closeBarrelSessions", out object? fnObj) == true
@@ -174,15 +160,6 @@ internal static class CargoFixBridge
         return false;
     }
 
-    public static void SendStowedCrateInteract(ICoreAPI? api, long entityId, int slotIndex, bool put, bool bulk)
-    {
-        if (GetActiveMap(api)?.TryGetValue("sendStowedCrateInteract", out object? fnObj) == true
-            && fnObj is Action<long, int, bool, bool> fn)
-        {
-            fn(entityId, slotIndex, put, bulk);
-        }
-    }
-
     public static void RegisterInputSuppressor(ICoreAPI api, System.Func<EntityPlayer, Entity, int, bool> suppressor)
     {
         if (!api.ObjectCache.TryGetValue(CargoFixConstants.ObjectCacheInputSuppressorsKey, out object? obj)
@@ -192,5 +169,16 @@ internal static class CargoFixBridge
             api.ObjectCache[CargoFixConstants.ObjectCacheInputSuppressorsKey] = list;
         }
         list.Add(suppressor);
+    }
+
+    public static void RegisterNonDetachablePredicate(ICoreAPI api, System.Func<Entity?, ItemSlot, bool> predicate)
+    {
+        if (!api.ObjectCache.TryGetValue(CargoFixConstants.ObjectCacheNonDetachablePredicatesKey, out object? obj)
+            || obj is not List<System.Func<Entity?, ItemSlot, bool>> list)
+        {
+            list = new List<System.Func<Entity?, ItemSlot, bool>>();
+            api.ObjectCache[CargoFixConstants.ObjectCacheNonDetachablePredicatesKey] = list;
+        }
+        list.Add(predicate);
     }
 }

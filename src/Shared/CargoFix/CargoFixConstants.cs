@@ -6,7 +6,7 @@ namespace CargoFix.Runtime;
 
 internal static class CargoFixConstants
 {
-    public const int PatchVersion = 1;
+    public const int PatchVersion = 2;
     public const int ProtocolVersion = 1;
 
     public const string StandaloneModId = "cargofix";
@@ -21,6 +21,7 @@ internal static class CargoFixConstants
     public const string ObjectCacheCandidatesKey = "oha.cargofix.candidates";
     public const string ObjectCacheActiveRuntimeKey = "oha.cargofix.activeRuntime";
     public const string ObjectCacheInputSuppressorsKey = "oha.cargofix.inputSuppressors";
+    public const string ObjectCacheNonDetachablePredicatesKey = "oha.cargofix.nonDetachablePredicates";
 
     public const string AppDomainHarmonyLockKey = "oha.cargofix.harmonyLock";
     public const string AppDomainHarmonyStateKey = "oha.cargofix.harmonyState";

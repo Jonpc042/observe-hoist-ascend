@@ -14,12 +14,12 @@ using Vintagestory.GameContent;
 namespace Mechanica.Client;
 
 /// <summary>
-/// Client handler for Hand Cart pulling and dolly loading/unloading:
+/// Client handler for Hand Cart pulling, dolly loading/unloading, and empty-cart disassembly:
 /// - Occupies both hands while pulling (prevents normal LMB/RMB tool/block interactions)
 /// - Halves jump height via physics-stage upward velocity clamp
 /// - Detaches immediately on Sneak (Shift)
 /// - Renders 3D wireframe target preview and contextual HUD prompts
-/// - Drives 1.50s RMB hold while pulling (or Ctrl+RMB beside a parked cart) for dolly load/unload
+/// - Drives 1.50s RMB hold while pulling for dolly load/unload and Shift+RMB hold for empty disassembly
 /// </summary>
 public sealed class HandCartInputHandler : IRenderer
 {
@@ -34,7 +34,6 @@ public sealed class HandCartInputHandler : IRenderer
     private float dollyHoldSeconds;
     private bool dollyCompletedThisHold;
     private bool playedChargeCue;
-    private long parkedUnloadCartId;
     private long tickListenerId;
     private bool disposed;
 
@@ -98,27 +97,6 @@ public sealed class HandCartInputHandler : IRenderer
             e => e is EntityHandCart hc && hc.Alive && hc.PullerEntityId == player.EntityId);
 
         return nearby.Length > 0 ? nearby[0] as EntityHandCart : null;
-    }
-
-    private bool IsAimingParkedUnloadCandidate(out EntityHandCart? parkedCart)
-    {
-        parkedCart = null;
-        EntityPlayer? player = capi.World?.Player?.Entity;
-        if (player == null || capi.World == null) return false;
-        if (!player.Controls.CtrlKey) return false;
-        if (!(capi.World.Player.InventoryManager?.ActiveHotbarSlot?.Empty ?? false)) return false;
-
-        if (capi.World.Player.CurrentEntitySelection?.Entity is EntityHandCart cart
-            && cart.Alive
-            && !cart.IsBeingPulled
-            && EntityHandCart.IsNonPocketableCargo(cart.GetCargoSlot())
-            && cart.Pos.XYZ.DistanceTo(player.Pos.XYZ) <= 4.3)
-        {
-            parkedCart = cart;
-            return true;
-        }
-
-        return false;
     }
 
     private bool IsAimingDisassembleCandidate(
@@ -229,20 +207,7 @@ public sealed class HandCartInputHandler : IRenderer
         {
             if (action == EnumEntityAction.RightMouseDown || action == EnumEntityAction.InWorldRightMouseDown)
             {
-                if (on && IsAimingParkedUnloadCandidate(out EntityHandCart? parked) && parked != null)
-                {
-                    ResetDisassembleHold();
-                    if (!rightMouseHeld)
-                    {
-                        dollyHoldSeconds = 0f;
-                        dollyCompletedThisHold = false;
-                        playedChargeCue = false;
-                    }
-                    parkedUnloadCartId = parked.EntityId;
-                    rightMouseHeld = true;
-                    handled = EnumHandling.PreventDefault;
-                }
-                else if (on && IsAimingDisassembleCandidate(out Entity? disTarget, out int stage, out _) && disTarget != null)
+                if (on && IsAimingDisassembleCandidate(out Entity? disTarget, out int stage, out _) && disTarget != null)
                 {
                     ResetDollyHold();
                     if (!disassembleHeld || disassembleEntityId != disTarget.EntityId || disassembleTargetStage != stage)
@@ -255,23 +220,6 @@ public sealed class HandCartInputHandler : IRenderer
                         playedDisassembleCue = false;
                     }
                     disassembleHeld = true;
-                    handled = EnumHandling.PreventDefault;
-                }
-                else if (!on && parkedUnloadCartId != 0)
-                {
-                    long releasedCartId = parkedUnloadCartId;
-                    bool shouldTapTakeCrate = !dollyCompletedThisHold
-                        && dollyHoldSeconds < 0.30f
-                        && capi.World?.GetEntityById(releasedCartId) is EntityHandCart parkedCart
-                        && parkedCart.GetCargoSlot()?.Itemstack?.Block is BlockCrate
-                        && !CargoFixBridge.IsCrateStackEmpty(capi, parkedCart.GetCargoSlot()?.Itemstack);
-
-                    ResetDollyHold();
-                    if (shouldTapTakeCrate)
-                    {
-                        CargoFixBridge.SendStowedCrateInteract(capi, releasedCartId, 0, put: false, bulk: true);
-                        capi.World?.Player?.TriggerFpAnimation(EnumHandInteract.HeldItemInteract);
-                    }
                     handled = EnumHandling.PreventDefault;
                 }
                 else if (!on && disassembleHeld)
@@ -314,7 +262,6 @@ public sealed class HandCartInputHandler : IRenderer
                     dollyCompletedThisHold = false;
                     playedChargeCue = false;
                 }
-                parkedUnloadCartId = 0;
                 rightMouseHeld = true;
             }
             else
@@ -354,20 +301,13 @@ public sealed class HandCartInputHandler : IRenderer
             return;
         }
 
-        if (IsAimingParkedUnloadCandidate(out EntityHandCart? parkedCart) && parkedCart != null)
-        {
-            ResetDisassembleHold();
-            TickParkedUnloadMode(parkedCart, dt);
-            return;
-        }
-
         if (disassembleHeld)
         {
             TickDisassembleMode(dt, rmbPhysicallyHeld);
             return;
         }
 
-        if (parkedUnloadCartId != 0 || rightMouseHeld)
+        if (rightMouseHeld)
         {
             ResetDollyHold();
         }
@@ -450,70 +390,6 @@ public sealed class HandCartInputHandler : IRenderer
             HudElementCraneTarget.DollyProgressHudText = Lang.Get(
                 isLoad ? ModConstants.ModId + ":handcart-hud-ready-load" : ModConstants.ModId + ":handcart-hud-ready-unload",
                 targetName);
-        }
-    }
-
-    private void TickParkedUnloadMode(EntityHandCart parkedCart, float dt)
-    {
-        EntityPlayer? player = capi.World?.Player?.Entity;
-        if (player == null || capi.World == null) return;
-
-        ItemSlot? cargo = parkedCart.GetCargoSlot();
-        string cargoName = cargo?.Itemstack?.GetName() ?? "cargo";
-        bool twoBlocksHigh = cargo?.Itemstack?.Collectible is Items.ItemHoistCage;
-
-        BlockPos? adj = EntityHandCart.FindBestAdjacentUnloadPos(capi.World, parkedCart, player.Pos.XYZ, twoBlocksHigh);
-        if (adj == null)
-        {
-            dollyHoldSeconds = 0f;
-            playedChargeCue = false;
-            HudElementCraneTarget.DollyProgressHudText = Lang.Get(ModConstants.ModId + ":handcart-hud-aim-ground", cargoName);
-            return;
-        }
-
-        hasPreview = true;
-        previewHalfHeight = twoBlocksHigh ? 1.02f : 0.51f;
-        previewCenter.Set(adj.X + 0.5, adj.InternalY + (twoBlocksHigh ? 1.0 : 0.5), adj.Z + 0.5);
-
-        if (rightMouseHeld && !dollyCompletedThisHold && parkedUnloadCartId == parkedCart.EntityId)
-        {
-            dollyHoldSeconds += dt;
-            bool isNonEmptyCrate = cargo?.Itemstack?.Block is BlockCrate
-                && !CargoFixBridge.IsCrateStackEmpty(capi, cargo.Itemstack);
-            if (isNonEmptyCrate && dollyHoldSeconds < 0.30f)
-            {
-                HudElementCraneTarget.DollyProgressHudText = Lang.Get(ModConstants.ModId + ":handcart-hud-ready-unload-parked", cargoName);
-                return;
-            }
-
-            if (!playedChargeCue)
-            {
-                playedChargeCue = true;
-                capi.World.PlaySoundAt(SoundWoodHeave, parkedCart, capi.World.Player, false, 8f, 0.75f);
-            }
-
-            int pct = Math.Clamp((int)MathF.Round((dollyHoldSeconds / HandCartPhysics.DollyDurationSeconds) * 100f), 0, 100);
-            HudElementCraneTarget.DollyProgressHudText = Lang.Get(ModConstants.ModId + ":handcart-hud-unloading", cargoName, pct);
-
-            if (dollyHoldSeconds >= HandCartPhysics.DollyDurationSeconds)
-            {
-                dollyCompletedThisHold = true;
-                HudElementCraneTarget.DollyProgressHudText = null;
-                network.SendHandCartDollyToServer(new HandCartDollyPacket
-                {
-                    CartEntityId = parkedCart.EntityId,
-                    IsLoad = false,
-                    HasBlockTarget = true,
-                    TargetX = adj.X,
-                    TargetY = adj.InternalY,
-                    TargetZ = adj.Z,
-                    TargetEntityId = 0
-                });
-            }
-        }
-        else
-        {
-            HudElementCraneTarget.DollyProgressHudText = Lang.Get(ModConstants.ModId + ":handcart-hud-ready-unload-parked", cargoName);
         }
     }
 
@@ -704,7 +580,6 @@ public sealed class HandCartInputHandler : IRenderer
         dollyHoldSeconds = 0f;
         dollyCompletedThisHold = false;
         playedChargeCue = false;
-        parkedUnloadCartId = 0;
         if (!disassembleHeld)
         {
             HudElementCraneTarget.DollyProgressHudText = null;

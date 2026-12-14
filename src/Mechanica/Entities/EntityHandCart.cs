@@ -206,6 +206,15 @@ public class EntityHandCart : Entity, IHandCartController
             StepClientAnimations();
         }
 
+        if (World.ChunkProvider != null)
+        {
+            long newChunkIdx = World.ChunkProvider.ChunkIndex3D(Pos);
+            if (newChunkIdx != InChunkIndex3d)
+            {
+                World.UpdateEntityChunk(this, newChunkIdx);
+            }
+        }
+
         AfterPhysicsTick?.Invoke();
     }
 
@@ -741,78 +750,13 @@ public class EntityHandCart : Entity, IHandCartController
         return true;
     }
 
-    /// <summary>
-    /// Finds the best valid ground cell adjacent to a parked or pulled cart for unloading cargo.
-    /// </summary>
-    public static BlockPos? FindBestAdjacentUnloadPos(
-        IWorldAccessor world,
-        EntityHandCart cart,
-        Vec3d? preferTowardPos,
-        bool requiresTwoBlocksHigh)
-    {
-        if (world == null || cart == null) return null;
-
-        BlockPos origin = cart.Pos.AsBlockPos;
-        BlockPos? pullerPos = null;
-        if (cart.PullerEntityId != 0 && world.GetEntityById(cart.PullerEntityId) is Entity puller)
-        {
-            pullerPos = puller.Pos.AsBlockPos;
-        }
-
-        Vec3d prefer = preferTowardPos ?? cart.Pos.XYZ;
-        BlockPos? best = null;
-        double bestScore = double.MaxValue;
-
-        int[] dyOrder = { 0, -1, 1 };
-        for (int yi = 0; yi < dyOrder.Length; yi++)
-        {
-            int dy = dyOrder[yi];
-            for (int dx = -2; dx <= 2; dx++)
-            {
-                for (int dz = -2; dz <= 2; dz++)
-                {
-                    if (dx == 0 && dz == 0 && dy == 0) continue;
-                    var cand = new BlockPos(origin.X + dx, origin.InternalY + dy, origin.Z + dz, origin.dimension);
-                    if (!CanUnloadAtBlockPos(world, cand, requiresTwoBlocksHigh)) continue;
-
-                    double cx = cand.X + 0.5;
-                    double cy = cand.InternalY + 0.5;
-                    double cz = cand.Z + 0.5;
-                    if (!HandCartPhysics.IsWithinDollyUnloadRange(cart.Pos.X, cart.Pos.InternalY, cart.Pos.Z, cx, cy, cz))
-                    {
-                        continue;
-                    }
-
-                    double score = prefer.DistanceTo(cx, cy, cz) + Math.Abs(dy) * 0.6;
-                    if (pullerPos != null && cand.X == pullerPos.X && cand.Z == pullerPos.Z)
-                    {
-                        score += 5.0;
-                    }
-                    if (dx == 0 && dz == 0)
-                    {
-                        score += 3.0;
-                    }
-
-                    if (score < bestScore)
-                    {
-                        bestScore = score;
-                        best = cand;
-                    }
-                }
-            }
-        }
-
-        return best;
-    }
-
     public static bool IsNonPocketableCargo(ItemSlot? slot)
     {
         return CargoRegistry.IsNonPocketableCargo(slot?.Inventory?.Api?.World, slot);
     }
 
     /// <summary>
-    /// Server-validated atomic dolly load/unload action executed after holding RMB (~1.5s) while pulling the cart
-    /// or holding Ctrl+RMB beside a parked cart.
+    /// Server-validated atomic dolly load/unload action executed after holding RMB (~1.5s) while pulling the cart.
     /// </summary>
     public bool TryDollyAction(
         IServerPlayer? player,
@@ -854,23 +798,35 @@ public class EntityHandCart : Entity, IHandCartController
 
     public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
     {
-        var list = new System.Collections.Generic.List<WorldInteraction>();
         WorldInteraction[]? baseWis = base.GetInteractionHelp(world, es, player);
         int selBox = es?.SelectionBoxIndex ?? 0;
-        ItemSlot? cargo = GetCargoSlot();
-        bool nonPocketable = IsNonPocketableCargo(cargo);
 
+        if (selBox == 1)
+        {
+            if (!IsCargoEmpty || IsBeingPulled)
+            {
+                return baseWis ?? Array.Empty<WorldInteraction>();
+            }
+
+            var cargoEmptyList = new System.Collections.Generic.List<WorldInteraction>();
+            if (baseWis != null)
+            {
+                cargoEmptyList.AddRange(baseWis);
+            }
+            cargoEmptyList.Add(new WorldInteraction
+            {
+                ActionLangCode = ModConstants.ModId + ":entityhelp-handcart-disassemble",
+                HotKeyCode = "sneak",
+                RequireFreeHand = true,
+                MouseButton = EnumMouseButton.Right
+            });
+            return cargoEmptyList.ToArray();
+        }
+
+        var list = new System.Collections.Generic.List<WorldInteraction>();
         if (baseWis != null)
         {
-            for (int i = 0; i < baseWis.Length; i++)
-            {
-                WorldInteraction wi = baseWis[i];
-                if (selBox == 1 && nonPocketable && wi.ActionLangCode == "attachableentity-detach")
-                {
-                    continue;
-                }
-                list.Add(wi);
-            }
+            list.AddRange(baseWis);
         }
 
         if (selBox == 2)
@@ -882,65 +838,17 @@ public class EntityHandCart : Entity, IHandCartController
                     : ModConstants.ModId + ":entityhelp-handcart-pull",
                 MouseButton = EnumMouseButton.Right
             });
-
-            if (!IsBeingPulled && IsCargoEmpty)
-            {
-                list.Add(new WorldInteraction
-                {
-                    ActionLangCode = ModConstants.ModId + ":entityhelp-handcart-disassemble",
-                    HotKeyCode = "sneak",
-                    RequireFreeHand = true,
-                    MouseButton = EnumMouseButton.Right
-                });
-            }
         }
-        else if (selBox == 1)
-        {
-            if (cargo != null && !cargo.Empty)
-            {
-                WorldInteraction[]? stowedWis = CargoFixBridge.TryGetStowedInteractionHelp(
-                    world,
-                    cargo,
-                    includeDetachWhenEmpty: false);
-                if (stowedWis != null)
-                {
-                    list.AddRange(stowedWis);
-                }
-            }
 
-            if (!IsBeingPulled && nonPocketable)
-            {
-                list.Add(new WorldInteraction
-                {
-                    ActionLangCode = ModConstants.ModId + ":entityhelp-handcart-unload-parked",
-                    HotKeyCode = "ctrl",
-                    RequireFreeHand = true,
-                    MouseButton = EnumMouseButton.Right
-                });
-            }
-            else if (!IsBeingPulled && IsCargoEmpty)
-            {
-                list.Add(new WorldInteraction
-                {
-                    ActionLangCode = ModConstants.ModId + ":entityhelp-handcart-disassemble",
-                    HotKeyCode = "sneak",
-                    RequireFreeHand = true,
-                    MouseButton = EnumMouseButton.Right
-                });
-            }
-        }
-        else
+        if (!IsBeingPulled && IsCargoEmpty)
         {
-            if (!IsBeingPulled && IsCargoEmpty)
+            list.Add(new WorldInteraction
             {
-                list.Add(new WorldInteraction
-                {
-                    ActionLangCode = ModConstants.ModId + ":entityhelp-handcart-disassemble",
-                    HotKeyCode = "sneak",
-                    RequireFreeHand = true,
-                    MouseButton = EnumMouseButton.Right
-                });
-            }
+                ActionLangCode = ModConstants.ModId + ":entityhelp-handcart-disassemble",
+                HotKeyCode = "sneak",
+                RequireFreeHand = true,
+                MouseButton = EnumMouseButton.Right
+            });
         }
 
         return list.ToArray();

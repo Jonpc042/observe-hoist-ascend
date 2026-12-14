@@ -257,13 +257,7 @@ public sealed class CraneNetworkSystem
         if (sapi == null || fromPlayer.Entity == null) return;
         if (sapi.World.GetEntityById(packet.CartEntityId) is not IHandCartController cart) return;
 
-        bool isPuller = cart.PullerEntityId == fromPlayer.Entity.EntityId;
-        bool isParkedUnload = !packet.IsLoad
-            && cart.PullerEntityId == 0
-            && (cart as Entity)?.Pos.XYZ.DistanceTo(fromPlayer.Entity.Pos.XYZ) <= 4.5
-            && (fromPlayer.InventoryManager?.ActiveHotbarSlot?.Empty ?? true);
-
-        if (!isPuller && !isParkedUnload) return;
+        if (cart.PullerEntityId != fromPlayer.Entity.EntityId) return;
 
         int dim = fromPlayer.Entity.Pos.Dimension;
         var blockPos = packet.HasBlockTarget ? new BlockPos(packet.TargetX, packet.TargetY, packet.TargetZ, dim) : null;

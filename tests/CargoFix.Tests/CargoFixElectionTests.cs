@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CargoFix.Runtime;
 using Newtonsoft.Json.Linq;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.GameContent;
@@ -251,5 +252,24 @@ public class CargoFixElectionTests
         Assert.True(StowedContainerInfoService.TryResolveGroundGuiAttributes(new ItemStack(fallbackTypedBlock), out titleCode, out cols));
         Assert.Null(titleCode);
         Assert.Equal(4, cols);
+    }
+
+    [Fact]
+    public void FilterOutDetachInteractions_StripsOnlyDetachPrompt()
+    {
+        var openWi = new WorldInteraction { ActionLangCode = "blockhelp-open", MouseButton = EnumMouseButton.Right };
+        var detachWi = new WorldInteraction { ActionLangCode = "attachableentity-detach", HotKeyCode = "ctrl", MouseButton = EnumMouseButton.Right };
+        var customWi = new WorldInteraction { ActionLangCode = "mechanica:entityhelp-handcart-disassemble", HotKeyCode = "sneak", MouseButton = EnumMouseButton.Right };
+
+        WorldInteraction[] filtered = StowedCrateService.FilterOutDetachInteractions(new[] { openWi, detachWi, customWi });
+        Assert.Equal(2, filtered.Length);
+        Assert.Equal("blockhelp-open", filtered[0].ActionLangCode);
+        Assert.Equal("mechanica:entityhelp-handcart-disassemble", filtered[1].ActionLangCode);
+
+        WorldInteraction[] onlyDetach = StowedCrateService.FilterOutDetachInteractions(new[] { detachWi });
+        Assert.Empty(onlyDetach);
+
+        WorldInteraction[] empty = StowedCrateService.FilterOutDetachInteractions(null);
+        Assert.Empty(empty);
     }
 }

@@ -27,6 +27,28 @@ internal static class CargoFixHarmonyPatches
 {
     public static void Apply(Harmony harmony, ILogger logger)
     {
+        MethodInfo? selBoxesRayMethod = AccessTools.Method(
+            typeof(EntityBehaviorSelectionBoxes),
+            nameof(EntityBehaviorSelectionBoxes.IntersectsRay),
+            new[]
+            {
+                typeof(Ray),
+                typeof(AABBIntersectionTest),
+                typeof(double).MakeByRefType(),
+                typeof(int).MakeByRefType(),
+                typeof(EnumHandling).MakeByRefType()
+            });
+
+        if (selBoxesRayMethod != null)
+        {
+            MethodInfo? selBoxesRayPostfix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(SelectionBoxesIntersectsRayPostfix));
+            harmony.Patch(selBoxesRayMethod, postfix: new HarmonyMethod(selBoxesRayPostfix));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate EntityBehaviorSelectionBoxes.IntersectsRay for Harmony patching.");
+        }
+
         MethodInfo? crateInteract = AccessTools.Method(
             typeof(CollectibleBehaviorBoatableCrate),
             nameof(CollectibleBehaviorBoatableCrate.OnInteract),
@@ -246,6 +268,28 @@ internal static class CargoFixHarmonyPatches
         return false;
     }
 
+    private static void SelectionBoxesIntersectsRayPostfix(
+        EntityBehaviorSelectionBoxes __instance,
+        Ray ray,
+        AABBIntersectionTest intersectionTester,
+        ref double intersectionDistance,
+        ref EnumHandling handled,
+        bool __result)
+    {
+        if (!__result) return;
+        if (__instance?.entity?.Api == null || !CargoFixRuntime.TryGetActiveElection(__instance.entity.Api, out _))
+        {
+            return;
+        }
+
+        if (ray?.origin != null && intersectionTester?.hitPosition != null)
+        {
+            intersectionDistance = ray.origin.SquareDistanceTo(intersectionTester.hitPosition);
+        }
+
+        handled = EnumHandling.PreventSubsequent;
+    }
+
     private static void AttachableInteractionHelpPostfix(
         ICoreAPI api,
         EntityBehaviorAttachable eba,
@@ -269,7 +313,37 @@ internal static class CargoFixHarmonyPatches
         if (stowedWis != null)
         {
             __result = stowedWis;
+            return;
         }
+
+        if (__result != null && __result.Length > 0 && IsSlotNonDetachable(capi, eba?.entity, slot))
+        {
+            __result = StowedCrateService.FilterOutDetachInteractions(__result);
+        }
+    }
+
+    private static bool IsSlotNonDetachable(ICoreAPI api, Entity? entity, ItemSlot slot)
+    {
+        if (slot.Itemstack == null) return false;
+
+        if (!StowedCrateService.IsCrateStackEmpty(slot.Itemstack))
+        {
+            return true;
+        }
+
+        if (api.ObjectCache.TryGetValue(CargoFixConstants.ObjectCacheNonDetachablePredicatesKey, out object? obj)
+            && obj is System.Collections.Generic.List<System.Func<Entity?, ItemSlot, bool>> predicates)
+        {
+            for (int i = 0; i < predicates.Count; i++)
+            {
+                if (predicates[i](entity, slot))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static readonly FieldInfo? WorkspaceDlgField =
