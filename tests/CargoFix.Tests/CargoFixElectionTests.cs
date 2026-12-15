@@ -17,13 +17,17 @@ public class CargoFixElectionTests
         Assert.True(standalone.EnableStowedCrateControlFixes);
         Assert.True(standalone.EnableStowedOpenCrateContentsRender);
         Assert.True(standalone.EnableStowedContainerInfoText);
+        Assert.True(standalone.EnableStowedContainerAnimations);
         Assert.False(standalone.EnableBoatableBarrels);
+        Assert.False(standalone.EnableRotatableStowedCargo);
 
         CargoFixConfig mechanica = CargoFixConfig.CreateMechanicaDefault();
         Assert.True(mechanica.EnableStowedCrateControlFixes);
         Assert.True(mechanica.EnableStowedOpenCrateContentsRender);
         Assert.True(mechanica.EnableStowedContainerInfoText);
+        Assert.True(mechanica.EnableStowedContainerAnimations);
         Assert.True(mechanica.EnableBoatableBarrels);
+        Assert.True(mechanica.EnableRotatableStowedCargo);
     }
 
     [Fact]
@@ -70,7 +74,7 @@ public class CargoFixElectionTests
     [Fact]
     public void BclCandidateRoundTrip_PreservesAllFieldsWithoutCustomTypes()
     {
-        var original = new CargoFixCandidate("cargofix", 4, 2, true, false, true, true);
+        var original = new CargoFixCandidate("cargofix", 5, 2, true, false, true, true, false, true);
         Dictionary<string, object> bcl = CargoFixElection.ToBclDictionary(original);
         CargoFixCandidate decoded = CargoFixElection.FromBclDictionary(bcl);
         Assert.Equal(original, decoded);
@@ -103,17 +107,22 @@ public class CargoFixElectionTests
             EnableStowedCrateControlFixes: true,
             EnableStowedOpenCrateContentsRender: false,
             EnableBoatableBarrels: false,
-            EnableStowedContainerInfoText: true);
+            EnableStowedContainerInfoText: true,
+            EnableStowedContainerAnimations: false,
+            EnableRotatableStowedCargo: false);
 
         CargoFixElectionResult synced = CargoFixElection.ApplyServerSync(
             local,
             serverCrateFixes: false,
-            serverBoatableBarrels: true);
+            serverBoatableBarrels: true,
+            serverRotatableCargo: true);
 
         Assert.False(synced.EnableStowedCrateControlFixes);
         Assert.False(synced.EnableStowedOpenCrateContentsRender);
         Assert.True(synced.EnableBoatableBarrels);
         Assert.True(synced.EnableStowedContainerInfoText);
+        Assert.False(synced.EnableStowedContainerAnimations);
+        Assert.True(synced.EnableRotatableStowedCargo);
     }
 
     [Fact]

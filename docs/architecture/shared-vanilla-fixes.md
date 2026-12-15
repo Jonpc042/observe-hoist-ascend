@@ -22,10 +22,15 @@ Fixes for vanilla *Vintage Story* stowed-container bugs (such as stowed crate co
 
 | Category | Features | Standalone (`cargofix`) Default | `Mechanica` |
 | :--- | :--- | :--- | :--- |
-| **Objective Bugfixes** | Stowed crate `RMB`/`Shift+RMB`/`Ctrl+RMB`/`Ctrl+Shift+RMB` parity & food-eat collision fix; `Sprint`-key bulk fix; accurate hover `WorldInteraction` hints; open-crate fill rendering | **Enabled (`true`)** | **Always Enabled (`true`)** |
-| **Behavior Tweaks** | Boatable Barrels (`game:barrel` attachable to Sailboat `LStore1..4` / `RStore1..4` Cargo Slots, in-slot liquid transfers, stowed barrel GUI, recipe auto-unseal) | **Opt-in (`false` in `ModConfig/cargofix.json`)** | **Always Enabled (`true`)** |
+| **Objective Bugfixes** | Stowed crate `RMB`/`Shift+RMB`/`Ctrl+RMB`/`Ctrl+Shift+RMB` parity & food-eat collision fix; `Sprint`-key bulk fix; accurate hover `WorldInteraction` hints; open-crate fill rendering; ground-parity hover info text, GUIs, inherited sounds, & stowed container lid animations; detached empty container stacking/handbook cleanup (`"backpack"` attribute sanitization) | **Enabled (`true`)** | **Always Enabled (`true`)** |
+| **Behavior Tweaks** | Boatable Barrels (`game:barrel` attachable to Sailboat `LStore1..4` / `RStore1..4` Cargo Slots, in-slot liquid transfers, stowed barrel GUI, recipe auto-unseal); Rotatable Stowed Cargo (player-relative 90° facing on attach) | **Opt-in (`false` in `ModConfig/cargofix.json`)** | **Always Enabled (`true`)** |
 
 - Opt-in tweaks are **never** shipped as unconditional JSON patches in `CargoFix` or `Mechanica`. Instead, the elected runtime winner applies `CollectibleBehaviorBoatableBarrel` and boat slot `"barrel"` tags dynamically during `AssetsFinalize` *only* when the effective merged config enables them.
+
+### Clean Uninstall Behavior by Default (Standalone `CargoFix`)
+- **Rule:** All default-enabled bugfixes in standalone `CargoFix` must maintain **clean uninstall behavior**—leaving world saves and `ItemStack`s 100% vanilla-clean with zero custom persistent attributes or schema mutations, so uninstalling standalone `CargoFix` leaves zero lingering save artifacts.
+- Any feature that persists custom attributes onto `ItemStack`s or modifies vanilla entity schemas (such as `EnableBoatableBarrels` or `EnableRotatableStowedCargo` with `ohaSlotRotY`) **must** be gated behind an opt-in tweak flag defaulting to `false` in standalone `CargoFix` (while defaulting to `true` in `Mechanica`, where clean uninstall is out of scope).
+- Even when `EnableRotatableStowedCargo` is enabled, `ohaSlotRotY` is omitted at default `0°` facing and scrubbed automatically on detach, carrier death, or crane extraction so detached items stack cleanly with vanilla items.
 
 ---
 
@@ -46,5 +51,5 @@ Fixes for vanilla *Vintage Story* stowed-container bugs (such as stowed crate co
    - Patches are applied on first acquire (or upgraded if a higher `patchVersion` arrives) and `UnpatchAll` runs **only when `refCount` returns to `0`** during `Dispose()`. Every Harmony patch checks an O(1) active-world flag in `api.ObjectCache` so unopted/vanilla servers are unaffected.
 
 4. **Wire & Save-Data Forward Compatibility:**
-   - Dedicated network channel `"oha:cargofix"` with strictly append-only message registration order and append-only Protobuf `[ProtoMember]` tags (`CargoFixConfigSyncPacket` #4 pushes the server's active `EnableStowedCrateControlFixes` and `EnableBoatableBarrels` flags to joining clients on `PlayerNowPlaying` while preserving each client's local render preference).
+   - Dedicated network channel `"oha:cargofix"` with strictly append-only message registration order and append-only Protobuf `[ProtoMember]` tags (`CargoFixConfigSyncPacket` #4 pushes the server's active `EnableStowedCrateControlFixes`, `EnableBoatableBarrels`, and `EnableRotatableStowedCargo` flags to joining clients on `PlayerNowPlaying` while preserving each client's local render preferences).
    - Stowed barrel state uses the neutral attribute key `"ohaBarrelTree"` with transparent read-fallback for legacy `"mechanicaBarrelTree"` saves.

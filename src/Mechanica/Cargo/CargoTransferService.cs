@@ -780,7 +780,10 @@ public static class CargoTransferService
                     heldBag.Clear(slot.Itemstack);
                 }
 
-                world.SpawnItemEntity(slot.Itemstack.Clone(), carrier.Pos.XYZ);
+                ItemStack ejected = slot.Itemstack.Clone();
+                Mechanica.EmbeddedCargoFix.StowedCargoRotationService.ClearSlotRotation(ejected);
+                Mechanica.EmbeddedCargoFix.StowedContainerDetachSanitizer.TryStripEmptyBackpack(ejected, out _);
+                world.SpawnItemEntity(ejected, carrier.Pos.XYZ);
                 slot.Itemstack = null;
                 slot.MarkDirty();
             }

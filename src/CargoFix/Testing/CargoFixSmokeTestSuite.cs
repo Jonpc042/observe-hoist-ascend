@@ -4,6 +4,7 @@ using CargoFix.Runtime;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -46,10 +47,12 @@ public static class CargoFixSmokeTestSuite
             "CargoFix runtime must win election when loaded standalone");
         Assert(election.WinnerModId == CargoFixConstants.StandaloneModId,
             $"Expected winner 'cargofix', got '{election.WinnerModId}'");
-        Assert(election.EnableStowedCrateControlFixes && election.EnableStowedOpenCrateContentsRender,
-            "Objective stowed crate fixes and render must be enabled by default");
+        Assert(election.EnableStowedCrateControlFixes && election.EnableStowedOpenCrateContentsRender && election.EnableStowedContainerAnimations,
+            "Objective stowed crate fixes, render, and container animations must be enabled by default");
         Assert(!election.EnableBoatableBarrels,
             "Opt-in EnableBoatableBarrels tweak MUST default to false in standalone Cargo Fix");
+        Assert(!election.EnableRotatableStowedCargo,
+            "Opt-in EnableRotatableStowedCargo tweak MUST default to false in standalone Cargo Fix");
 
         Block barrelBlock = sapi.World.GetBlock(new AssetLocation("game:barrel"));
         Assert(barrelBlock != null && barrelBlock.Id != 0, "game:barrel must exist");
@@ -111,6 +114,25 @@ public static class CargoFixSmokeTestSuite
                 "Bulk take from stowed crate on vanilla Sailboat failed");
             Assert(recvSlot.StackSize == 12 && StowedCrateService.IsCrateStackEmpty(att.Inventory[9].Itemstack),
                 $"Expected 12 carrots and empty stowed crate after bulk take, got {recvSlot.StackSize}");
+
+            float boatSlotStepParentRotY = StowedCargoRotationService.ResolveStepParentRotationYDeg(att, 9);
+            Assert(Math.Abs(boatSlotStepParentRotY - 180f) < 0.01f,
+                $"Expected Sailboat slot 9 step-parent rotationY == 180, got {boatSlotStepParentRotY}");
+
+            Assert(att.Inventory[9].Itemstack!.Attributes.HasAttribute("backpack"),
+                "Expected opened/used stowed crate to have a lingering 'backpack' attribute before detach sanitization");
+            Assert(StowedContainerDetachSanitizer.TryStripEmptyBackpack(att.Inventory[9].Itemstack, out ITreeAttribute? strippedBackpack)
+                && strippedBackpack != null
+                && !att.Inventory[9].Itemstack.Attributes.HasAttribute("backpack"),
+                "StowedContainerDetachSanitizer must strip lingering empty 'backpack' attribute cleanly");
+
+            CargoFixRuntime? runtime = CargoFixRuntime.GetActiveRuntime(sapi);
+            Assert(runtime != null, "CargoFix active runtime must be registered on server");
+            runtime!.Animations.OnServerViewerOpened(boat.EntityId, 5, "smoketest-player");
+            runtime.Animations.OnServerViewerClosed(boat.EntityId, 5, "smoketest-player");
+            runtime.Animations.OnServerViewerOpened(boat.EntityId, 5, "smoketest-player");
+            runtime.Animations.OnServerPlayerDisconnect("smoketest-player");
+            runtime.Animations.OnServerEntityDespawn(boat);
         }
         finally
         {

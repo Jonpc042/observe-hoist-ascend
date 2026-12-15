@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -6,6 +7,7 @@ using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -205,6 +207,152 @@ internal static class CargoFixHarmonyPatches
         {
             logger.Warning("[CargoFix] Could not locate GuiDialog.DrawOrder getter for Harmony patching.");
         }
+
+        MethodInfo? addGearMethod = ResolveAttachableAddGearToShapeMethod();
+        if (addGearMethod != null)
+        {
+            MethodInfo? gearPrefix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(AttachableAddGearToShapePrefix));
+            MethodInfo? gearFinalizer = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(AttachableAddGearToShapeFinalizer));
+            harmony.Patch(
+                addGearMethod,
+                prefix: new HarmonyMethod(gearPrefix),
+                finalizer: new HarmonyMethod(gearFinalizer));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate EntityBehaviorAttachable.addGearToShape for Harmony patching.");
+        }
+
+        MethodInfo? stepParentMethod = AccessTools.Method(
+            typeof(Shape),
+            nameof(Shape.StepParentShape),
+            new[]
+            {
+                typeof(Shape),
+                typeof(string),
+                typeof(string),
+                typeof(ILogger),
+                typeof(Action<string, AssetLocation>)
+            });
+
+        if (stepParentMethod != null)
+        {
+            MethodInfo? stepParentPrefix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(ShapeStepParentShapePrefix));
+            harmony.Patch(stepParentMethod, prefix: new HarmonyMethod(stepParentPrefix));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate Shape.StepParentShape for Harmony patching.");
+        }
+
+        MethodInfo? entityTesselationMethod = AccessTools.Method(
+            typeof(Entity),
+            nameof(Entity.OnTesselation),
+            new[] { typeof(Shape).MakeByRefType(), typeof(string) });
+
+        if (entityTesselationMethod != null)
+        {
+            MethodInfo? tessPrefix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(EntityOnTesselationPrefix));
+            MethodInfo? tessPostfix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(EntityOnTesselationPostfix));
+            harmony.Patch(
+                entityTesselationMethod,
+                prefix: new HarmonyMethod(tessPrefix),
+                postfix: new HarmonyMethod(tessPostfix));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate Entity.OnTesselation for Harmony patching.");
+        }
+
+        MethodInfo? tryAttachMethod = ResolveAttachableTryAttachMethod();
+        if (tryAttachMethod != null)
+        {
+            MethodInfo? attachPostfix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(AttachableTryAttachPostfix));
+            harmony.Patch(tryAttachMethod, postfix: new HarmonyMethod(attachPostfix));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate EntityBehaviorAttachable.TryAttach for Harmony patching.");
+        }
+
+        MethodInfo? tryRemoveMethod = ResolveAttachableTryRemoveAttachmentMethod();
+        if (tryRemoveMethod != null)
+        {
+            MethodInfo? removePrefix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(AttachableTryRemoveAttachmentPrefix));
+            MethodInfo? removePostfix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(AttachableTryRemoveAttachmentPostfix));
+            harmony.Patch(
+                tryRemoveMethod,
+                prefix: new HarmonyMethod(removePrefix),
+                postfix: new HarmonyMethod(removePostfix));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate EntityBehaviorAttachable.TryRemoveAttachment for Harmony patching.");
+        }
+
+        MethodInfo? onDeathMethod = AccessTools.Method(
+            typeof(EntityBehaviorAttachable),
+            nameof(EntityBehaviorAttachable.OnEntityDeath),
+            new[] { typeof(DamageSource) });
+
+        if (onDeathMethod != null)
+        {
+            MethodInfo? deathPrefix = AccessTools.Method(typeof(CargoFixHarmonyPatches), nameof(AttachableOnEntityDeathPrefix));
+            harmony.Patch(onDeathMethod, prefix: new HarmonyMethod(deathPrefix));
+        }
+        else
+        {
+            logger.Warning("[CargoFix] Could not locate EntityBehaviorAttachable.OnEntityDeath for Harmony patching.");
+        }
+    }
+
+    internal static MethodInfo? ResolveAttachableTryAttachMethod()
+    {
+        return AccessTools.Method(
+            typeof(EntityBehaviorAttachable),
+            "TryAttach",
+            new[] { typeof(ItemSlot), typeof(int), typeof(EntityAgent) });
+    }
+
+    internal static MethodInfo? ResolveAttachableTryRemoveAttachmentMethod()
+    {
+        return AccessTools.Method(
+            typeof(EntityBehaviorAttachable),
+            "TryRemoveAttachment",
+            new[] { typeof(EntityAgent), typeof(int) });
+    }
+
+    internal static MethodInfo? ResolveAttachableAddGearToShapeMethod()
+    {
+        MethodInfo? exact = AccessTools.Method(
+            typeof(EntityBehaviorAttachable),
+            "addGearToShape",
+            new[]
+            {
+                typeof(Shape),
+                typeof(ItemSlot),
+                typeof(string),
+                typeof(string),
+                typeof(bool).MakeByRefType(),
+                typeof(string[]).MakeByRefType(),
+                typeof(Dictionary<string, StepParentElementTo>)
+            });
+
+        if (exact != null) return exact;
+
+        MethodInfo[] methods = typeof(EntityBehaviorAttachable).GetMethods(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
+        for (int i = 0; i < methods.Length; i++)
+        {
+            if (methods[i].Name != "addGearToShape") continue;
+            ParameterInfo[] pars = methods[i].GetParameters();
+            if (pars.Length >= 2 && pars[1].ParameterType == typeof(ItemSlot))
+            {
+                return methods[i];
+            }
+        }
+
+        return null;
     }
 
     private static bool BoatableCrateOnInteractPrefix(
@@ -364,7 +512,7 @@ internal static class CargoFixHarmonyPatches
     private static readonly FieldInfo? GuiDialogCapiField =
         AccessTools.Field(typeof(GuiDialog), "capi");
 
-    private static readonly ConditionalWeakTable<AttachedContainerWorkspace, WorkspaceSoundState> WorkspaceSoundStates = new();
+    private static readonly ConditionalWeakTable<AttachedContainerWorkspace, WorkspaceSessionState> WorkspaceSessionStates = new();
 
     private static readonly ConditionalWeakTable<GuiDialogCreatureContents, object> GroundParityDialogs = new();
 
@@ -372,12 +520,33 @@ internal static class CargoFixHarmonyPatches
 
     private readonly record struct PendingStowedGuiSpec(string DialogTitle, int Columns);
 
+    private sealed class GearAnimContext
+    {
+        public readonly Entity Entity;
+        public readonly int SlotIndex;
+        public readonly ItemStack? Stack;
+        public readonly CargoFixElectionResult Election;
+        public int PivotSeq;
+
+        public GearAnimContext(Entity entity, int slotIndex, ItemStack? stack, CargoFixElectionResult election)
+        {
+            Entity = entity;
+            SlotIndex = slotIndex;
+            Stack = stack;
+            Election = election;
+        }
+    }
+
     [ThreadStatic]
     private static PendingStowedGuiSpec? PendingStowedGui;
 
-    private sealed class WorkspaceSoundState
+    [ThreadStatic]
+    private static GearAnimContext? PendingGearAnimContext;
+
+    private sealed class WorkspaceSessionState
     {
         public Entity? OnEntity;
+        public int InvSlotIndex = -1;
         public AssetLocation? OpenSound;
         public AssetLocation? CloseSound;
         public bool IsClientOpen;
@@ -386,9 +555,198 @@ internal static class CargoFixHarmonyPatches
 
     private struct WorkspaceInteractState
     {
+        public bool HasSession;
         public bool WasClientOpen;
         public bool WasServerOpen;
         public bool SoundsResolved;
+    }
+
+    private static void AttachableAddGearToShapePrefix(
+        EntityBehaviorAttachable __instance,
+        ItemSlot gearslot,
+        out GearAnimContext? __state)
+    {
+        __state = PendingGearAnimContext;
+        if (__instance?.entity?.World?.Side != EnumAppSide.Client) return;
+        if (!CargoFixRuntime.TryGetActiveElection(__instance.entity.Api, out CargoFixElectionResult election))
+        {
+            return;
+        }
+
+        if (!election.EnableStowedContainerAnimations && !election.EnableRotatableStowedCargo)
+        {
+            return;
+        }
+
+        if (gearslot == null || gearslot.Empty) return;
+
+        int invSlotIndex = StowedContainerAnimationService.ResolveInventorySlotIndex(__instance.entity, gearslot, -1);
+        if (invSlotIndex < 0) return;
+
+        PendingGearAnimContext = new GearAnimContext(__instance.entity, invSlotIndex, gearslot.Itemstack, election);
+    }
+
+    private static void AttachableAddGearToShapeFinalizer(GearAnimContext? __state)
+    {
+        PendingGearAnimContext = __state;
+    }
+
+    private static void ShapeStepParentShapePrefix(Shape __instance, Shape childShape)
+    {
+        GearAnimContext? ctx = PendingGearAnimContext;
+        if (ctx == null || ctx.SlotIndex < 0) return;
+
+        if (ctx.Election.EnableStowedContainerAnimations
+            && StowedContainerAnimationService.IsAnimatableStowedContainer(ctx.Stack))
+        {
+            StowedContainerAnimationService.TryInjectSlotLidAnimation(__instance, childShape, ctx.SlotIndex, out _);
+        }
+
+        if (ctx.Election.EnableRotatableStowedCargo
+            && StowedCargoRotationService.IsRotatableCargo(ctx.Stack))
+        {
+            int rotDeg = StowedCargoRotationService.GetSlotRotationDeg(ctx.Stack);
+            if (rotDeg != 0)
+            {
+                StowedCargoRotationService.TryApplySlotRotation(childShape, ctx.SlotIndex, rotDeg, ctx.PivotSeq++);
+            }
+        }
+    }
+
+    private static void AttachableTryAttachPostfix(
+        EntityBehaviorAttachable __instance,
+        [HarmonyArgument(1)] int selectionBoxIndex,
+        [HarmonyArgument(2)] EntityAgent? byEntity,
+        bool __result)
+    {
+        if (!__result || byEntity == null || __instance?.entity?.World?.Side != EnumAppSide.Server) return;
+        if (!CargoFixRuntime.TryGetActiveElection(__instance.entity.Api, out CargoFixElectionResult election)
+            || !election.EnableRotatableStowedCargo)
+        {
+            return;
+        }
+
+        ItemSlot? targetSlot = __instance.GetSlotFromSelectionBoxIndex(selectionBoxIndex);
+        if (targetSlot == null || targetSlot.Empty || !StowedCargoRotationService.IsRotatableCargo(targetSlot.Itemstack))
+        {
+            return;
+        }
+
+        int invSlotIndex = __instance.GetSlotIndexFromSelectionBoxIndex(selectionBoxIndex);
+        float shapeRotY = __instance.entity.Properties?.Client?.Shape?.rotateY ?? 0f;
+        float stepParentRotY = StowedCargoRotationService.ResolveStepParentRotationYDeg(__instance, invSlotIndex);
+        int rotDeg = StowedCargoRotationService.ComputeRelativeCardinalRotationDeg(
+            byEntity.Pos.Yaw,
+            __instance.entity.Pos.Yaw,
+            shapeRotY,
+            stepParentRotY);
+        StowedCargoRotationService.SetSlotRotationDeg(targetSlot.Itemstack, rotDeg);
+        targetSlot.MarkDirty();
+        __instance.storeInv();
+    }
+
+    private struct DetachSanitizeState
+    {
+        public int? RemovedRotDeg;
+        public ITreeAttribute? RemovedEmptyBackpack;
+    }
+
+    private static void AttachableTryRemoveAttachmentPrefix(
+        EntityBehaviorAttachable __instance,
+        [HarmonyArgument(1)] int selectionBoxIndex,
+        out DetachSanitizeState __state)
+    {
+        __state = default;
+        if (__instance?.entity?.Api == null || !CargoFixRuntime.TryGetActiveElection(__instance.entity.Api, out _))
+        {
+            return;
+        }
+
+        ItemSlot? slot = __instance.GetSlotFromSelectionBoxIndex(selectionBoxIndex);
+        if (slot == null || slot.Empty || slot.Itemstack?.Attributes == null) return;
+
+        if (slot.Itemstack.Attributes.HasAttribute(CargoFixConstants.SlotRotationAttributeKey))
+        {
+            __state.RemovedRotDeg = StowedCargoRotationService.GetSlotRotationDeg(slot.Itemstack);
+            StowedCargoRotationService.ClearSlotRotation(slot.Itemstack);
+        }
+
+        if (StowedContainerDetachSanitizer.TryStripEmptyBackpack(slot.Itemstack, out ITreeAttribute? removedBp))
+        {
+            __state.RemovedEmptyBackpack = removedBp;
+        }
+    }
+
+    private static void AttachableTryRemoveAttachmentPostfix(
+        EntityBehaviorAttachable __instance,
+        [HarmonyArgument(1)] int selectionBoxIndex,
+        bool __result,
+        DetachSanitizeState __state)
+    {
+        if (__result || (__state.RemovedRotDeg == null && __state.RemovedEmptyBackpack == null)) return;
+        if (__instance?.entity?.Api == null || !CargoFixRuntime.TryGetActiveElection(__instance.entity.Api, out _))
+        {
+            return;
+        }
+
+        ItemSlot? slot = __instance.GetSlotFromSelectionBoxIndex(selectionBoxIndex);
+        if (slot != null && !slot.Empty && slot.Itemstack != null)
+        {
+            if (__state.RemovedRotDeg != null)
+            {
+                StowedCargoRotationService.SetSlotRotationDeg(slot.Itemstack, __state.RemovedRotDeg.Value);
+            }
+
+            if (__state.RemovedEmptyBackpack != null)
+            {
+                StowedContainerDetachSanitizer.RestoreBackpack(slot.Itemstack, __state.RemovedEmptyBackpack);
+            }
+        }
+    }
+
+    private static void AttachableOnEntityDeathPrefix(EntityBehaviorAttachable __instance)
+    {
+        if (__instance?.entity?.Api == null || !CargoFixRuntime.TryGetActiveElection(__instance.entity.Api, out _))
+        {
+            return;
+        }
+
+        if (__instance.entity.World?.Side != EnumAppSide.Server || __instance.Inventory == null) return;
+
+        for (int i = 0; i < __instance.Inventory.Count; i++)
+        {
+            ItemSlot slot = __instance.Inventory[i];
+            if (!slot.Empty && slot.Itemstack != null)
+            {
+                StowedCargoRotationService.ClearSlotRotation(slot.Itemstack);
+                StowedContainerDetachSanitizer.TryStripEmptyBackpack(slot.Itemstack, out _);
+            }
+        }
+    }
+
+    private static void EntityOnTesselationPrefix(Entity __instance, out List<LidAnimSnapshot>? __state)
+    {
+        __state = null;
+        if (__instance?.World?.Side != EnumAppSide.Client) return;
+        if (!CargoFixRuntime.TryGetActiveElection(__instance.Api, out CargoFixElectionResult election)
+            || !election.EnableStowedContainerAnimations)
+        {
+            return;
+        }
+
+        __state = StowedContainerAnimationService.SnapshotLidAnimations(__instance);
+    }
+
+    private static void EntityOnTesselationPostfix(Entity __instance, List<LidAnimSnapshot>? __state)
+    {
+        if (__instance?.World?.Side != EnumAppSide.Client) return;
+        if (!CargoFixRuntime.TryGetActiveElection(__instance.Api, out CargoFixElectionResult election)
+            || !election.EnableStowedContainerAnimations)
+        {
+            return;
+        }
+
+        CargoFixRuntime.GetActiveRuntime(__instance.Api)?.Animations.RestoreLidAnimations(__instance, __state);
     }
 
     private static bool IsWorkspaceDialogOpen(AttachedContainerWorkspace workspace)
@@ -399,6 +757,7 @@ internal static class CargoFixHarmonyPatches
     private static void WorkspaceOnInteractPrefix(
         AttachedContainerWorkspace __instance,
         ItemSlot bagSlot,
+        int slotIndex,
         Entity onEntity,
         EntityAgent byEntity,
         out WorkspaceInteractState __state)
@@ -418,19 +777,26 @@ internal static class CargoFixHarmonyPatches
                 cols);
         }
 
-        if (!StowedContainerInfoService.TryResolveOpenCloseSounds(
+        int invSlotIndex = StowedContainerAnimationService.ResolveInventorySlotIndex(onEntity, bagSlot, slotIndex);
+        WorkspaceSessionState sessionState = WorkspaceSessionStates.GetOrCreateValue(__instance);
+        sessionState.OnEntity = onEntity;
+        sessionState.InvSlotIndex = invSlotIndex;
+        __state.HasSession = true;
+
+        if (StowedContainerInfoService.TryResolveOpenCloseSounds(
                 bagSlot?.Itemstack,
                 out AssetLocation? openSound,
                 out AssetLocation? closeSound))
         {
-            return;
+            __state.SoundsResolved = true;
+            sessionState.OpenSound = openSound;
+            sessionState.CloseSound = closeSound;
         }
-
-        __state.SoundsResolved = true;
-        WorkspaceSoundState soundState = WorkspaceSoundStates.GetOrCreateValue(__instance);
-        soundState.OnEntity = onEntity;
-        soundState.OpenSound = openSound;
-        soundState.CloseSound = closeSound;
+        else
+        {
+            sessionState.OpenSound = null;
+            sessionState.CloseSound = null;
+        }
 
         if (onEntity.World?.Side == EnumAppSide.Client)
         {
@@ -590,27 +956,31 @@ internal static class CargoFixHarmonyPatches
         EntityAgent byEntity,
         WorkspaceInteractState __state)
     {
-        if (!__state.SoundsResolved || onEntity?.World == null) return;
-        if (!WorkspaceSoundStates.TryGetValue(__instance, out WorkspaceSoundState? soundState)) return;
+        if (!__state.HasSession || onEntity?.World == null) return;
+        if (!WorkspaceSessionStates.TryGetValue(__instance, out WorkspaceSessionState? sessionState)) return;
 
         if (onEntity.World.Side == EnumAppSide.Client)
         {
             bool isClientOpen = IsWorkspaceDialogOpen(__instance);
             if (!__state.WasClientOpen && isClientOpen)
             {
-                soundState.IsClientOpen = true;
-                if (soundState.OpenSound != null)
+                sessionState.IsClientOpen = true;
+                if (__state.SoundsResolved && sessionState.OpenSound != null)
                 {
-                    onEntity.World.PlaySoundAt(soundState.OpenSound, onEntity, null, true, 16f);
+                    onEntity.World.PlaySoundAt(sessionState.OpenSound, onEntity, null, true, 16f);
                 }
+
+                CargoFixRuntime.GetActiveRuntime(onEntity.Api)?.Animations.OnLocalOpen(onEntity, sessionState.InvSlotIndex);
             }
-            else if (__state.WasClientOpen && !isClientOpen && soundState.IsClientOpen)
+            else if (__state.WasClientOpen && !isClientOpen && sessionState.IsClientOpen)
             {
-                soundState.IsClientOpen = false;
-                if (soundState.CloseSound != null)
+                sessionState.IsClientOpen = false;
+                if (__state.SoundsResolved && sessionState.CloseSound != null)
                 {
-                    onEntity.World.PlaySoundAt(soundState.CloseSound, onEntity, null, true, 16f);
+                    onEntity.World.PlaySoundAt(sessionState.CloseSound, onEntity, null, true, 16f);
                 }
+
+                CargoFixRuntime.GetActiveRuntime(onEntity.Api)?.Animations.OnLocalClose(onEntity, sessionState.InvSlotIndex);
             }
 
             return;
@@ -621,43 +991,63 @@ internal static class CargoFixHarmonyPatches
             IPlayer? actor = (byEntity as EntityPlayer)?.Player;
             InventoryBase? wrapperInv = __instance.WrapperInv;
 
-            if (wrapperInv != null && !ReferenceEquals(soundState.HookedWrapperInv, wrapperInv))
+            if (wrapperInv != null && !ReferenceEquals(sessionState.HookedWrapperInv, wrapperInv))
             {
-                soundState.HookedWrapperInv = wrapperInv;
+                sessionState.HookedWrapperInv = wrapperInv;
                 wrapperInv.OnInventoryClosed += closedPlayer =>
                 {
-                    if (soundState.OnEntity?.World?.Side == EnumAppSide.Server
-                        && soundState.OnEntity.State != EnumEntityState.Despawned
-                        && soundState.CloseSound != null)
+                    Entity? trackedEntity = sessionState.OnEntity;
+                    if (trackedEntity?.World?.Side == EnumAppSide.Server
+                        && trackedEntity.State != EnumEntityState.Despawned)
                     {
-                        soundState.OnEntity.World.PlaySoundAt(soundState.CloseSound, soundState.OnEntity, closedPlayer, true, 16f);
+                        if (sessionState.CloseSound != null)
+                        {
+                            trackedEntity.World.PlaySoundAt(sessionState.CloseSound, trackedEntity, closedPlayer, true, 16f);
+                        }
+
+                        if (closedPlayer != null)
+                        {
+                            CargoFixRuntime.GetActiveRuntime(trackedEntity.Api)?.Animations
+                                .OnServerViewerClosed(trackedEntity.EntityId, sessionState.InvSlotIndex, closedPlayer.PlayerUID);
+                        }
                     }
                 };
             }
 
             bool isServerOpen = actor != null && wrapperInv?.HasOpened(actor) == true;
-            if (!__state.WasServerOpen && isServerOpen && soundState.OpenSound != null)
+            if (!__state.WasServerOpen && isServerOpen)
             {
-                onEntity.World.PlaySoundAt(soundState.OpenSound, onEntity, actor, true, 16f);
+                if (__state.SoundsResolved && sessionState.OpenSound != null)
+                {
+                    onEntity.World.PlaySoundAt(sessionState.OpenSound, onEntity, actor, true, 16f);
+                }
+
+                if (actor != null)
+                {
+                    CargoFixRuntime.GetActiveRuntime(onEntity.Api)?.Animations
+                        .OnServerViewerOpened(onEntity.EntityId, sessionState.InvSlotIndex, actor.PlayerUID);
+                }
             }
         }
     }
 
     private static void WorkspaceClosePrefix(AttachedContainerWorkspace __instance)
     {
-        if (!WorkspaceSoundStates.TryGetValue(__instance, out WorkspaceSoundState? soundState)) return;
+        if (!WorkspaceSessionStates.TryGetValue(__instance, out WorkspaceSessionState? sessionState)) return;
 
-        Entity? onEntity = soundState.OnEntity;
+        Entity? onEntity = sessionState.OnEntity;
         if (onEntity?.World?.Side != EnumAppSide.Client) return;
         if (!CargoFixRuntime.TryGetActiveElection(onEntity.Api, out _)) return;
 
-        if (soundState.IsClientOpen)
+        if (sessionState.IsClientOpen)
         {
-            soundState.IsClientOpen = false;
-            if (soundState.CloseSound != null)
+            sessionState.IsClientOpen = false;
+            if (sessionState.CloseSound != null)
             {
-                onEntity.World.PlaySoundAt(soundState.CloseSound, onEntity, null, true, 16f);
+                onEntity.World.PlaySoundAt(sessionState.CloseSound, onEntity, null, true, 16f);
             }
+
+            CargoFixRuntime.GetActiveRuntime(onEntity.Api)?.Animations.OnLocalClose(onEntity, sessionState.InvSlotIndex);
         }
     }
 

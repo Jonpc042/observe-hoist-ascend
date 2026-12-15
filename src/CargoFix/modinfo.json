@@ -7,8 +7,8 @@
     "authors": [
         "jonpc"
     ],
-    "description": "Fixes vanilla sailboat and attachable container bugs: consumable/food right-click collisions, Ctrl-as-Sprint bulk transfer bugs, empty-hand Ctrl+RMB detaching, accurate hover hints, ground-parity mouse-over info text & container GUIs, inherited open/close & crate sounds, and open-crate contents rendering. Includes an opt-in Boatable Barrels config option.",
-    "version": "1.0.1",
+    "description": "Fixes vanilla bugs and adds ground-parity visuals, animations, sounds, and controls for containers stowed in sailboats and attachable carriers, with opt-in config tweaks.",
+    "version": "1.1.0",
     "dependencies": {
         "game": "1.22.7"
     }
