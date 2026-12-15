@@ -60,6 +60,10 @@ Default configuration (generated automatically on first launch) ships **pure van
 
 ## Changelog
 
+### 1.0.1
+- Fixes stowed barrels (`EnableBoatableBarrels`) bypassing Vintage Story 1.22 barrel recipe trait locks (`requiresTrait` / `IEventAPI.MatchesRecipe`) for both timed sealing and instant recipes, and persists the sealed recipe code across ticks/reloads.
+- Filters out stale detach interaction prompts for non-detachable stowed slots and adds shared non-detachable slot predicate support for companion mods.
+
 ### 1.0.0
 - Initial public release for *Vintage Story* `1.22.7`.
 - Fixes stowed crate consumable/Sprint/detach collisions, custom keybind handling, hover hints, ground-parity mouse-over info text & container GUIs, inherited container sounds, and open-crate rendering.
