@@ -65,4 +65,20 @@ internal sealed class CargoFixConfigSyncPacket
 
     [ProtoMember(3)]
     public bool EnableBoatableBarrels { get; set; }
+
+    [ProtoMember(4)]
+    public bool EnableRotatableStowedCargo { get; set; }
+}
+
+[ProtoContract]
+internal sealed class StowedContainerLidPacket
+{
+    [ProtoMember(1)]
+    public long EntityId { get; set; }
+
+    [ProtoMember(2)]
+    public int SlotIndex { get; set; }
+
+    [ProtoMember(3)]
+    public int ViewerCount { get; set; }
 }

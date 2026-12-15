@@ -14,7 +14,9 @@ internal readonly record struct CargoFixCandidate(
     bool EnableStowedCrateControlFixes,
     bool EnableStowedOpenCrateContentsRender,
     bool EnableBoatableBarrels,
-    bool EnableStowedContainerInfoText = true);
+    bool EnableStowedContainerInfoText = true,
+    bool EnableStowedContainerAnimations = true,
+    bool EnableRotatableStowedCargo = false);
 
 internal readonly record struct CargoFixElectionResult(
     string WinnerModId,
@@ -23,7 +25,9 @@ internal readonly record struct CargoFixElectionResult(
     bool EnableStowedCrateControlFixes,
     bool EnableStowedOpenCrateContentsRender,
     bool EnableBoatableBarrels,
-    bool EnableStowedContainerInfoText = true);
+    bool EnableStowedContainerInfoText = true,
+    bool EnableStowedContainerAnimations = true,
+    bool EnableRotatableStowedCargo = false);
 
 /// <summary>
 /// Pure deterministic election across loaded hosts compiling the shared CargoFix source.
@@ -43,6 +47,8 @@ internal static class CargoFixElection
         bool crateRender = false;
         bool boatableBarrels = false;
         bool infoText = false;
+        bool containerAnimations = false;
+        bool rotatableCargo = false;
 
         for (int i = 0; i < candidates.Count; i++)
         {
@@ -51,6 +57,8 @@ internal static class CargoFixElection
             crateRender |= c.EnableStowedOpenCrateContentsRender;
             boatableBarrels |= c.EnableBoatableBarrels;
             infoText |= c.EnableStowedContainerInfoText;
+            containerAnimations |= c.EnableStowedContainerAnimations;
+            rotatableCargo |= c.EnableRotatableStowedCargo;
 
             if (IsBetterCandidate(c, winner))
             {
@@ -65,18 +73,22 @@ internal static class CargoFixElection
             crateFixes,
             crateRender,
             boatableBarrels,
-            infoText);
+            infoText,
+            containerAnimations,
+            rotatableCargo);
     }
 
     public static CargoFixElectionResult ApplyServerSync(
         CargoFixElectionResult local,
         bool serverCrateFixes,
-        bool serverBoatableBarrels)
+        bool serverBoatableBarrels,
+        bool serverRotatableCargo = false)
     {
         return local with
         {
             EnableStowedCrateControlFixes = serverCrateFixes,
-            EnableBoatableBarrels = serverBoatableBarrels
+            EnableBoatableBarrels = serverBoatableBarrels,
+            EnableRotatableStowedCargo = serverRotatableCargo
         };
     }
 
@@ -107,7 +119,9 @@ internal static class CargoFixElection
             ["enableStowedCrateControlFixes"] = candidate.EnableStowedCrateControlFixes,
             ["enableStowedOpenCrateContentsRender"] = candidate.EnableStowedOpenCrateContentsRender,
             ["enableBoatableBarrels"] = candidate.EnableBoatableBarrels,
-            ["enableStowedContainerInfoText"] = candidate.EnableStowedContainerInfoText
+            ["enableStowedContainerInfoText"] = candidate.EnableStowedContainerInfoText,
+            ["enableStowedContainerAnimations"] = candidate.EnableStowedContainerAnimations,
+            ["enableRotatableStowedCargo"] = candidate.EnableRotatableStowedCargo
         };
     }
 
@@ -120,7 +134,9 @@ internal static class CargoFixElection
         bool crateRender = dict.TryGetValue("enableStowedOpenCrateContentsRender", out object? cr) && cr is bool crb && crb;
         bool barrels = dict.TryGetValue("enableBoatableBarrels", out object? bb) && bb is bool bbb && bbb;
         bool infoText = !dict.TryGetValue("enableStowedContainerInfoText", out object? it) || (it is bool itb && itb);
+        bool animations = !dict.TryGetValue("enableStowedContainerAnimations", out object? ca) || (ca is bool cab && cab);
+        bool rotatableCargo = dict.TryGetValue("enableRotatableStowedCargo", out object? rc) && rc is bool rcb && rcb;
 
-        return new CargoFixCandidate(modId, patchVer, protoVer, crateFixes, crateRender, barrels, infoText);
+        return new CargoFixCandidate(modId, patchVer, protoVer, crateFixes, crateRender, barrels, infoText, animations, rotatableCargo);
     }
 }

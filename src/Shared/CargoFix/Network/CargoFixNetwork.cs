@@ -32,8 +32,10 @@ internal sealed class CargoFixNetwork
                 .RegisterMessageType<StowedBarrelLiquidPacket>()
                 .RegisterMessageType<StowedBarrelGuiPacket>()
                 .RegisterMessageType<CargoFixConfigSyncPacket>()
+                .RegisterMessageType<StowedContainerLidPacket>()
                 .SetMessageHandler<StowedBarrelGuiPacket>(OnClientReceivedStowedBarrelGui)
-                .SetMessageHandler<CargoFixConfigSyncPacket>(OnClientReceivedConfigSync);
+                .SetMessageHandler<CargoFixConfigSyncPacket>(OnClientReceivedConfigSync)
+                .SetMessageHandler<StowedContainerLidPacket>(OnClientReceivedStowedContainerLid);
         }
         else if (api is ICoreServerAPI serverApi)
         {
@@ -43,6 +45,7 @@ internal sealed class CargoFixNetwork
                 .RegisterMessageType<StowedBarrelLiquidPacket>()
                 .RegisterMessageType<StowedBarrelGuiPacket>()
                 .RegisterMessageType<CargoFixConfigSyncPacket>()
+                .RegisterMessageType<StowedContainerLidPacket>()
                 .SetMessageHandler<StowedCrateInteractPacket>(OnServerReceivedStowedCrateInteract)
                 .SetMessageHandler<StowedBarrelLiquidPacket>(OnServerReceivedStowedBarrelLiquid)
                 .SetMessageHandler<StowedBarrelGuiPacket>(OnServerReceivedStowedBarrelGui);
@@ -81,7 +84,29 @@ internal sealed class CargoFixNetwork
         {
             EnableStowedCrateControlFixes = election.EnableStowedCrateControlFixes,
             EnableStowedOpenCrateContentsRender = election.EnableStowedOpenCrateContentsRender,
-            EnableBoatableBarrels = election.EnableBoatableBarrels
+            EnableBoatableBarrels = election.EnableBoatableBarrels,
+            EnableRotatableStowedCargo = election.EnableRotatableStowedCargo
+        }, player);
+    }
+
+    public void BroadcastStowedContainerLid(long entityId, int slotIndex, int viewerCount)
+    {
+        serverChannel?.BroadcastPacket(new StowedContainerLidPacket
+        {
+            EntityId = entityId,
+            SlotIndex = slotIndex,
+            ViewerCount = viewerCount
+        });
+    }
+
+    public void SendStowedContainerLidToPlayer(IServerPlayer player, long entityId, int slotIndex, int viewerCount)
+    {
+        if (serverChannel == null || player == null) return;
+        serverChannel.SendPacket(new StowedContainerLidPacket
+        {
+            EntityId = entityId,
+            SlotIndex = slotIndex,
+            ViewerCount = viewerCount
         }, player);
     }
 
@@ -143,5 +168,11 @@ internal sealed class CargoFixNetwork
     private void OnClientReceivedConfigSync(CargoFixConfigSyncPacket packet)
     {
         runtime.ApplyServerSyncedConfig(packet);
+    }
+
+    private void OnClientReceivedStowedContainerLid(StowedContainerLidPacket packet)
+    {
+        if (packet == null) return;
+        runtime.Animations.OnServerLidUpdate(packet.EntityId, packet.SlotIndex, packet.ViewerCount);
     }
 }

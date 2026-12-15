@@ -157,6 +157,17 @@ internal sealed class StowedCargoContentsRenderer : IRenderer
 
                     if (AttachableSlotHelper.TryBuildSlotModelMatrix(entity, playerEntity, cfg.AttachmentPointCode, modelMat))
                     {
+                        if (runtime.Election.EnableRotatableStowedCargo)
+                        {
+                            int rotDeg = StowedCargoRotationService.GetSlotRotationDeg(slot.Itemstack);
+                            if (rotDeg != 0)
+                            {
+                                modelMat.Translate(0.5f, 0f, 0.5f);
+                                modelMat.RotateY(rotDeg * GameMath.DEG2RAD);
+                                modelMat.Translate(-0.5f, 0f, -0.5f);
+                            }
+                        }
+
                         prog!.ModelMatrix = modelMat.Values;
                         if (entry.NeedsBlend) rpi.GlToggleBlend(true);
                         rpi.RenderMultiTextureMesh(entry.Mesh, "tex");
