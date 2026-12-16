@@ -6,7 +6,7 @@
     "authors": [
         "jonpc"
     ],
-    "description": "Lite Jonaspunk heavy rigging, cranes, elevator cages, diving bells, and mechanical engineering for Vintage Story — part of the Observe. Hoist. Ascend. trilogy.",
+    "description": "Heavy rigging, cranes, elevator cages, diving bells, and mechanical engineering for Vintage Story. Part of the Observe. Hoist. Ascend. trilogy.",
     "version": "0.1.0-dev",
     "dependencies": {
         "game": "1.22.7"

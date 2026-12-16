@@ -6,7 +6,7 @@
     "authors": [
         "jonpc"
     ],
-    "description": "Field science, optical instruments, assaying, and physical data recording for Vintage Story — part of the Observe. Hoist. Ascend. trilogy.",
+    "description": "Field science, optical instruments, assaying, and physical data recording for Vintage Story. Part of the Observe. Hoist. Ascend. trilogy.",
     "version": "0.1.0-dev",
     "dependencies": {
         "game": "1.22.7"

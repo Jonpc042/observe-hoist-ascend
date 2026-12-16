@@ -7,7 +7,7 @@
     "authors": [
         "jonpc"
     ],
-    "description": "Fixes vanilla bugs and adds ground-parity visuals, animations, sounds, and controls for containers stowed in sailboats and attachable carriers, with opt-in config tweaks.",
+    "description": "Fixes stowed Cargo bugs on sailboats and other carriers, matching placed-container controls, tooltips, sounds, and animations. Includes opt-in config tweaks.",
     "version": "1.1.0",
     "dependencies": {
         "game": "1.22.7"

@@ -6,7 +6,7 @@
     "authors": [
         "jonpc"
     ],
-    "description": "Lite Jonaspunk rocketry and lunar exploration for Vintage Story — capstone of the Observe. Hoist. Ascend. trilogy.",
+    "description": "Victorian rocketry and lunar exploration for Vintage Story. Capstone of the Observe. Hoist. Ascend. trilogy.",
     "version": "0.1.0-dev",
     "dependencies": {
         "game": "1.22.7",

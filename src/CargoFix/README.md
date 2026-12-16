@@ -1,28 +1,24 @@
 # Cargo Fix
 
-Lightweight bugfix mod for *Vintage Story* (`1.22.7`) that fixes control collisions, interaction hint issues, and missing visual feedback on containers stowed in vanilla sailboat Cargo Slots (and other `EntityBehaviorAttachable` carriers).
-
----
+Lightweight bugfix mod for *Vintage Story* (`1.22.7`) that fixes controls, hover hints, sounds, animations, and visuals on Cargo stowed in vanilla sailboat Cargo Slots and other carriers.
 
 ## Vanilla Bugs Fixed (Enabled by Default)
 
-1. **Food & Consumable Collision Fix:** Holding edible items (such as carrots or bread) or usable items and pressing **Shift + Right-Click** on a stowed crate inserts into the crate cleanly instead of accidentally eating or triggering the held item.
-2. **Ctrl-as-Sprint Bulk Transfer Fix:** Using `Ctrl` as your Sprint key no longer breaks single-item or bulk crate transfers (`Shift + RMB` vs `Shift + Ctrl + RMB`).
-3. **Safe Empty-Hand Detach:** `Ctrl + RMB` with an empty hand only detaches **empty** stowed crates; clicking a non-empty crate withdraws a stack (or bulk stack) without dropping the crate.
-4. **Full Custom Keybind Support:** Respects remapped `Shift`/`Sneak` and `Ctrl`/`Sprint` controls (including binding Sprint/Bulk to `Alt`) with zero hardcoded physical keys.
-5. **Accurate Stowed Hover Help:** Displays contextual controls (`RMB` take, `Shift+RMB` store, `Ctrl` bulk, `Ctrl+RMB` empty-hand detach) matching placed vanilla crates.
-6. **Open-Crate Contents Rendering:** Open stowed crates render their stored contents cleanly even while moving or rocking on sailboat waves.
-7. **Ground-Parity Mouse-Over Info Text:** Hovering stowed crates, chests, storage vessels (or barrels when enabled) replaces the vehicle label with the container's own title and vanilla ground info text (crate contents, perish speed multiplier, and block description).
-8. **Inherited Container Sounds:** Stowed crates play their vanilla place sound cleanly on insert/take, and stowed chests, storage vessels, and baskets play their vanilla open/close sounds when opened or closed.
-9. **Ground-Parity Container GUIs:** Opening stowed chests, reed chests, and storage vessels renders the exact placed-container inventory window (6px inset border, vanilla spacing/titles, column counts, and 7-row scrollbar cap when needed).
-10. **Ground-Parity Stowed Container Animations:** Opening or closing stowed chests, labeled chests, reed/papyrus baskets, and storage vessels plays their exact vanilla lid open/close animations seamlessly while sailing, turning, or rocking on waves (including multi-viewer sync in multiplayer).
-11. **Clean Detached Empty Container Stacking & Handbook Lookup:** Opening an attached chest, labeled chest, storage vessel, basket, or crate in vanilla leaves an empty `"backpack"` inventory attribute behind, preventing detached empty containers from stacking with fresh vanilla containers, adding a stray `"Empty"` tooltip line, and breaking their Handbook link. Cargo Fix automatically scrubs empty `"backpack"` attributes on detach and carrier death so detached containers stay 100% vanilla-clean.
-
----
+1. Storing edible or usable items in a stowed crate (`Shift + RMB`) inserts them into the crate instead of eating or using them.
+2. Remapping Sprint to `Ctrl` no longer breaks single-item or bulk crate transfers (`Shift + RMB` vs `Shift + Ctrl + RMB`).
+3. `Ctrl + RMB` with an empty hand only detaches empty stowed crates. Clicking a non-empty crate withdraws items instead of dropping the crate.
+4. Respects remapped `Shift`/Sneak and `Ctrl`/Sprint controls (including `Alt`), with no hardcoded physical keys.
+5. Stowed crate hover help shows the real controls (`RMB` take, `Shift + RMB` store, `Ctrl` bulk, `Ctrl + RMB` detach when empty).
+6. Open stowed crates render their stored contents while moving or rocking on waves.
+7. Hovering stowed crates, chests, storage vessels (or barrels when enabled) shows the container's own title, contents, perish rate, and description instead of the carrier name.
+8. Stowed crates play their place sound on insert/take, and stowed chests, storage vessels, and baskets play their open/close sounds.
+9. Opening stowed chests, reed chests, and storage vessels uses the same inventory window layout as placed containers (inset border, spacing, columns, and 7-row scrollbar cap).
+10. Stowed chests, labeled chests, reed/papyrus baskets, and storage vessels play their normal lid open/close animations while sailing, turning, or rocking on waves, synced in multiplayer.
+11. Detaching an empty container that was opened while stowed no longer breaks stacking with fresh containers, adds a stray `"Empty"` tooltip line, or loses its Handbook entry.
 
 ## Stowed Crate Controls
 
-| Action | Stowed Crate (Vanilla Fix Active) |
+| Action | Stowed Crate (Fix Active) |
 |---|---|
 | `RMB` | Take 1 stack / item |
 | `Ctrl + RMB` (non-empty) | Bulk take |
@@ -30,11 +26,9 @@ Lightweight bugfix mod for *Vintage Story* (`1.22.7`) that fixes control collisi
 | `Shift + RMB` (holding matching item) | Store 1 item (never eats food) |
 | `Shift + Ctrl + RMB` (holding item) | Bulk store matching items |
 
----
-
 ## Configuration (`ModConfig/cargofix.json`)
 
-Default configuration (generated automatically on first launch) ships **pure vanilla bugfixes only**:
+The default config (generated on first launch) enables vanilla bugfixes only:
 
 ```json
 {
@@ -48,36 +42,32 @@ Default configuration (generated automatically on first launch) ships **pure van
 ```
 
 - `EnableStowedCrateControlFixes` (`true`): Fixes stowed crate interaction collisions and hover hints.
-- `EnableStowedOpenCrateContentsRender` (`true`): Renders stored items inside open stowed crates (client visual preference).
-- `EnableStowedContainerInfoText` (`true`): Replaces stowed container hover text with the container's vanilla title, ground info lines, and perish speed multiplier (client visual preference).
-- `EnableStowedContainerAnimations` (`true`): Plays vanilla lid open/close animations on stowed chests, baskets, and storage vessels on moving/rocking vehicles (client visual preference).
-- `EnableBoatableBarrels` (`false`, **opt-in tweak**): Lets barrels be placed into vanilla sailboat cargo slots, poured/scooped with buckets in place, opened via GUI, and complete sealed recipes while stowed.
-- `EnableRotatableStowedCargo` (`false`, **opt-in tweak**): Faces stowed 1×1 cargo containers toward the player in 90° increments upon placement (respecting any vehicle shape or attachment-bone rotation). Disabled by default to preserve clean uninstall hygiene (`ohaSlotRotY` is scrubbed automatically on detach/death).
-- **Multiplayer Sync:** Servers push `EnableStowedCrateControlFixes`, `EnableBoatableBarrels`, and `EnableRotatableStowedCargo` to connecting clients on join so client behavior always matches server rules.
-
----
+- `EnableStowedOpenCrateContentsRender` (`true`): Renders stored items inside open stowed crates (client preference).
+- `EnableStowedContainerInfoText` (`true`): Replaces stowed container hover text with the container's vanilla title, info lines, and perish speed multiplier (client preference).
+- `EnableStowedContainerAnimations` (`true`): Plays vanilla lid open/close animations on stowed chests, baskets, and storage vessels on moving/rocking carriers (client preference).
+- `EnableBoatableBarrels` (`false`, opt-in tweak): Lets barrels be placed into vanilla sailboat Cargo Slots, poured/scooped with buckets in place, opened via GUI, and complete sealed recipes while stowed.
+- `EnableRotatableStowedCargo` (`false`, opt-in tweak): Faces stowed 1x1 Cargo toward the player in 90-degree steps when attached. Disabled by default so uninstalling leaves no extra item attributes behind.
+- **Multiplayer sync:** Servers push `EnableStowedCrateControlFixes`, `EnableBoatableBarrels`, and `EnableRotatableStowedCargo` to joining clients so gameplay rules match.
 
 ## Compatibility
 
-- **Zero dependencies** beyond vanilla *Vintage Story* `1.22.7`.
-- **Coexists with Mechanica:** Safe to install alongside *Mechanica* (which bundles the same shared fix layer). Both mods coordinate automatically at runtime so Harmony patches and network handlers never duplicate, and *Mechanica*'s boatable barrels remain active when both are loaded.
-
----
+- Requires only vanilla *Vintage Story* `1.22.7`.
+- Safe to install alongside *Mechanica*, which bundles the same shared fix layer. Both mods coordinate at runtime so patches and network handlers never duplicate, and *Mechanica*'s boatable barrels stay active when both are loaded.
 
 ## Changelog
 
 ### 1.1.0
-- Recreates vanilla ground open/close lid animations for stowed chests, labeled chests, reed/papyrus baskets, storage vessels, and compatible modded containers on rocking and moving sailboats, rafts, and attachable carriers.
-- Preserves live lid animations without flickering when moving items inside an open stowed container and syncs open lid viewer counts across players in multiplayer.
-- Adds `EnableStowedContainerAnimations` client preference (defaults to `true`).
-- Fixes detached empty opened containers failing to stack with vanilla containers, displaying an extraneous `"Empty"` tooltip line, and losing their Handbook entry by stripping vanilla's lingering empty `"backpack"` attribute on detach/death.
-- Adds opt-in `EnableRotatableStowedCargo` tweak (defaults to `false` in standalone Cargo Fix; enabled by default in Mechanica) for player-relative 90° facing on attach.
+- Added vanilla lid open/close animations for stowed chests, labeled chests, reed/papyrus baskets, storage vessels, and compatible modded containers on moving or rocking carriers.
+- Kept live lid animations smooth when moving items inside an open stowed container, with viewer counts synced in multiplayer.
+- Added `EnableStowedContainerAnimations` client preference (defaults to `true`).
+- Fixed detached empty opened containers failing to stack with vanilla containers, showing a stray `"Empty"` tooltip line, and losing their Handbook entry.
+- Added opt-in `EnableRotatableStowedCargo` tweak (defaults to `false` in standalone Cargo Fix, `true` in Mechanica) for 90-degree player-relative facing on attach.
 
 ### 1.0.1
-- Fixes stowed barrels (`EnableBoatableBarrels`) bypassing Vintage Story 1.22 barrel recipe trait locks (`requiresTrait` / `IEventAPI.MatchesRecipe`) for both timed sealing and instant recipes, and persists the sealed recipe code across ticks/reloads.
-- Filters out stale detach interaction prompts for non-detachable stowed slots and adds shared non-detachable slot predicate support for companion mods.
+- Fixed stowed barrels (`EnableBoatableBarrels`) bypassing Vintage Story 1.22 barrel recipe trait locks (`requiresTrait` / `IEventAPI.MatchesRecipe`) for timed and instant recipes, and persisted the sealed recipe code across ticks and reloads.
+- Filtered out stale detach prompts on non-detachable stowed slots and added shared predicate support for companion mods.
 
 ### 1.0.0
 - Initial public release for *Vintage Story* `1.22.7`.
-- Fixes stowed crate consumable/Sprint/detach collisions, custom keybind handling, hover hints, ground-parity mouse-over info text & container GUIs, inherited container sounds, and open-crate rendering.
-- Adds opt-in `EnableBoatableBarrels` configuration option and multiplayer server→client config sync.
+- Fixed stowed crate consumable/Sprint/detach collisions, custom keybind handling, hover hints, container info text and GUIs, container sounds, and open-crate contents rendering.
+- Added opt-in `EnableBoatableBarrels` config option and server-to-client config sync.

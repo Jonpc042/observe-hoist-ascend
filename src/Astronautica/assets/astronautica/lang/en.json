@@ -1,18 +1,18 @@
 {
 	"mod-title": "Astronautica",
 	"block-launchrail": "Portable Timber Launch Rail",
-	"blockdesc-launchrail": "A lightweight aimable timber chute for launching early black-powder rockets. Easily broken by hand and packed along.",
+	"blockdesc-launchrail": "A light timber chute for aiming and firing early black-powder rockets. Easy to break down by hand and carry.",
 	"item-rocket-blackpowder": "Black-Powder Rocket",
-	"itemdesc-rocket-blackpowder": "A crude linen-and-blasting-powder test rocket. Flies fast along an inaccurate ballistic arc and bursts lightly on impact.",
+	"itemdesc-rocket-blackpowder": "A crude linen and blasting-powder test rocket. Flies fast on an unsteady arc and bursts lightly on impact.",
 	"rocket-blackpowder-heldinfo": "Load onto a Portable Timber Launch Rail and light the fuse with a Torch or Firestarter.",
 	"launchrail-info-aim": "Aim: {0:0.0}° Pitch | {1:0.0}° Yaw",
-	"launchrail-status-empty": "Rail Empty — Right-Click with a Black-Powder Rocket to load",
-	"launchrail-status-loaded": "Rocket Loaded — Light fuse with a Torch or Firestarter (clear rear exhaust!)",
-	"launchrail-status-lit": "FUSE LIT! Launch in {0:0.0}s — Stand clear of rear exhaust!",
-	"launchrail-info-controls": "Controls: Place/Aim Lever -> Aim w/ Mouse (±45°) | Shift Lock & Exit | Empty Hand RMB Unload",
+	"launchrail-status-empty": "Rail empty. Right-Click with a Black-Powder Rocket to load.",
+	"launchrail-status-loaded": "Rocket loaded. Light the fuse with a Torch or Firestarter (keep clear of rear exhaust).",
+	"launchrail-status-lit": "Fuse lit. Launch in {0:0.0}s. Stand clear of rear exhaust.",
+	"launchrail-info-controls": "Controls: Aim Lever to aim (±45°) | Shift to lock and exit | Empty hand RMB to unload",
 	"blockhelp-launchrail-aim": "Aim Rail with Mouse",
-	"blockhelp-launchrail-lever": "Grip Aiming Lever (Mount / Aim ±45°)",
+	"blockhelp-launchrail-lever": "Grip Aiming Lever (Aim ±45°)",
 	"blockhelp-launchrail-unload": "Retrieve Rocket",
 	"blockhelp-launchrail-load": "Load Black-Powder Rocket",
-	"blockhelp-launchrail-ignite": "Light Rocket Fuse (1s w/ Torch)"
+	"blockhelp-launchrail-ignite": "Light Rocket Fuse (1s with Torch)"
 }
